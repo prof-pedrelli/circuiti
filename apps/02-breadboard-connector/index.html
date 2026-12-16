@@ -630,6 +630,7 @@
     </div>
   </div>
 
+  <script src="../../shared/js/breadboard.js"></script>
   <script>
     (function () {
       'use strict';
@@ -643,26 +644,8 @@
       const QUESTIONS_PER_LEVEL = 20;
 
       // Coordinate SVG sul viewBox 660x470
-      const COL_X = {
-        'L+': 62,
-        'L-': 98,
-        'a': 168,
-        'b': 202,
-        'c': 236,
-        'd': 270,
-        'e': 304,
-        'f': 366,
-        'g': 400,
-        'h': 434,
-        'i': 468,
-        'j': 502,
-        'R+': 572,
-        'R-': 608
-      };
-
-      function getRowY(row) {
-        return 76 + (row - 1) * 37;
-      }
+      const COL_X = CircuitBoard.COL_X;
+      const getRowY = CircuitBoard.rowY;
 
       // Costruzione mappa completa dei 140 fori
       const HOLES = [];
@@ -1157,44 +1140,8 @@
             </filter>
           </defs>
 
-          <!-- Scocca principale -->
-          <rect x="14" y="12" width="632" height="446" rx="18" fill="#f8f6f0" stroke="#cbd5e1" stroke-width="2"/>
-          <!-- Fascia binario sinistro -->
-          <rect x="34" y="28" width="90" height="414" rx="10" fill="#f1efe7" stroke="#e2e8f0" stroke-width="1.2"/>
-          <!-- Fascia binario destro -->
-          <rect x="536" y="28" width="90" height="414" rx="10" fill="#f1efe7" stroke="#e2e8f0" stroke-width="1.2"/>
-
-          <!-- Linee guida verticali binari + e - -->
-          <line x1="46" y1="54" x2="46" y2="424" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
-          <line x1="114" y1="54" x2="114" y2="424" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
-          <line x1="556" y1="54" x2="556" y2="424" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
-          <line x1="624" y1="54" x2="624" y2="424" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
-
-          <!-- Segni + e - -->
-          <text x="62" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#dc2626">+</text>
-          <text x="98" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="#2563eb">−</text>
-          <text x="572" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#dc2626">+</text>
-          <text x="608" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="#2563eb">−</text>
-
-          <!-- Solco centrale (DIP channel) -->
-          <rect x="325" y="34" width="20" height="402" rx="6" fill="#e2dfd5" stroke="#cbd5e1" stroke-width="1"/>
         `);
-
-        // Intestazioni colonne a..j
-        STRIP_COLS.forEach((col) => {
-          parts.push(`
-            <text x="${COL_X[col]}" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">${col}</text>
-          `);
-        });
-
-        // Numeri di riga 1..10 (a sinistra di 'a' e a destra di 'j')
-        for (let r = 1; r <= NUM_ROWS; r++) {
-          const y = getRowY(r) + 4;
-          parts.push(`
-            <text x="144" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">${r}</text>
-            <text x="524" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">${r}</text>
-          `);
-        }
+        parts.push(CircuitBoard.staticMarkup());
 
         // Vista a raggi X delle piste interne dopo la verifica
         if (state.answered && appSettings.showTracesAfterAnswer) {
@@ -1217,10 +1164,7 @@
               <circle cx="${h.x}" cy="${h.y}" r="13" fill="transparent"/>
               <!-- Alone hover -->
               <circle class="bb-hole-hover" cx="${h.x}" cy="${h.y}" r="10.5" fill="rgba(16, 185, 129, 0.22)" opacity="0"/>
-              <!-- Cornice metallica foro -->
-              <rect x="${h.x - 5.5}" y="${h.y - 5.5}" width="11" height="11" rx="2.5" fill="#d6d3c9" stroke="#94a3b8" stroke-width="0.9"/>
-              <!-- Centro scuro foro -->
-              <rect x="${h.x - 3}" y="${h.y - 3}" width="6" height="6" rx="1.2" fill="#334155"/>
+              ${CircuitBoard.holeGlyph(h.x, h.y)}
               ${isUserStart || isUserEnd ? `<circle cx="${h.x}" cy="${h.y}" r="9" fill="none" stroke="#10b981" stroke-width="2.5"/>` : ''}
             </g>
           `);
