@@ -1,0 +1,15 @@
+/* Identità comune della suite: colori, font, spaziature */
+:root {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --text: #1f2a37;
+  --muted: #6b7a90;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --ok: #16a34a;
+  --soft-error: #f59e0b;   /* arancione gentile, mai rosso */
+  --wire: #334155;
+  --radius: 14px;
+  --gap: 16px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuiti – Allenati con l'elettronica di base</title>
+  <link rel="stylesheet" href="shared/css/components.css">
+</head>
+<body>
+  <header class="app-header"><h1>Circuiti – suite di allenamento</h1></header>
+  <main>
+    <p>Scegli un'attività. Ogni app ha livelli che si sbloccano uno dopo l'altro: puoi sbagliare e riprovare quante volte vuoi.</p>
+    <div class="grid" id="apps"></div>
+  </main>
+  <script type="module">
+    import { loadJSON } from "./shared/js/ui.js";
+    import { getDone } from "./shared/js/progress.js";
+    const apps = await loadJSON("apps.json");
+    const grid = document.getElementById("apps");
+    apps.forEach((a, i) => {
+      const soon = a.status === "todo";
+      const el = document.createElement("a");
+      el.className = "card"; el.style.textDecoration = "none"; el.style.color = "inherit";
+      el.href = a.path;
+      el.innerHTML = `<span class="badge ${soon ? "soon" : ""}">${soon ? "in arrivo" : "Attività " + (i + 1)}</span>
+        <h2>${a.title}</h2><p>${a.description}</p>
+        <small>Livelli completati: ${getDone(a.id).length}</small>`;
+      grid.appendChild(el);
+    });
+  </script>
+</body>
+</html>

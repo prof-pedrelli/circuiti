@@ -1,0 +1,58 @@
+[
+  {
+    "id": "01-circuito-semplice",
+    "title": "Circuito semplice",
+    "description": "Pila, lampadina e interruttore: circuito aperto e chiuso.",
+    "status": "existing",
+    "path": "apps/01-circuito-semplice/index.html"
+  },
+  {
+    "id": "02-componenti-base",
+    "title": "Componenti base",
+    "description": "Conduttori, isolanti e simboli dei componenti.",
+    "status": "existing",
+    "path": "apps/02-componenti-base/index.html"
+  },
+  {
+    "id": "03-breadboard",
+    "title": "La breadboard",
+    "description": "Righe, colonne e binari di alimentazione: come sono collegati i fori.",
+    "status": "todo",
+    "path": "apps/03-breadboard/index.html"
+  },
+  {
+    "id": "04-led-resistore",
+    "title": "LED e resistore su breadboard",
+    "description": "Costruisci il tuo primo circuito sulla breadboard.",
+    "status": "todo",
+    "path": "apps/04-led-resistore/index.html"
+  },
+  {
+    "id": "05-serie-parallelo",
+    "title": "Serie e parallelo",
+    "description": "Come cambiano luce e corrente collegando i componenti in modi diversi.",
+    "status": "todo",
+    "path": "apps/05-serie-parallelo/index.html"
+  },
+  {
+    "id": "06-legge-di-ohm",
+    "title": "Legge di Ohm",
+    "description": "Tensione, corrente e resistenza con slider interattivi.",
+    "status": "todo",
+    "path": "apps/06-legge-di-ohm/index.html"
+  },
+  {
+    "id": "07-schemi-elettrici",
+    "title": "Leggere gli schemi",
+    "description": "Dai simboli dello schema al circuito reale.",
+    "status": "todo",
+    "path": "apps/07-schemi-elettrici/index.html"
+  },
+  {
+    "id": "08-trova-errore",
+    "title": "Trova l'errore",
+    "description": "Debug: scopri perché il circuito non funziona.",
+    "status": "todo",
+    "path": "apps/08-trova-errore/index.html"
+  }
+]
