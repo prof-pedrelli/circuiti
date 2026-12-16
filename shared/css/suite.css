@@ -1,0 +1,49 @@
+/* Stile comune delle app della suite (guscio in shared/js/suite-shell.js) */
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+/* Preferenze comuni (classi sull'elemento <html>) */
+html.suite-font-large { font-size: 17.5px; }
+html.suite-high-contrast body { background-color: #ffffff; color: #020617; }
+html.suite-high-contrast .suite-card { border-color: #64748b !important; box-shadow: none !important; }
+html.suite-reduced-motion *,
+html.suite-reduced-motion *::before,
+html.suite-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+html.suite-hide-shortcuts .kbd-hint,
+html.suite-hide-shortcuts #kbd-footer { display: none !important; }
+
+/* Fori della breadboard */
+.bb-hole-group { cursor: pointer; }
+.bb-hole-group:hover .bb-hole-hover { opacity: 1; }
+@keyframes pulseRing {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.16); opacity: 0.45; }
+}
+.target-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseRing 2.2s ease-in-out infinite;
+}
+
+/* Stampa attestato */
+@media print {
+  body * { visibility: hidden !important; }
+  #cert-print-area, #cert-print-area * { visibility: visible !important; }
+  #cert-print-area {
+    position: fixed !important; inset: 0 !important;
+    width: 100% !important; height: auto !important;
+    margin: 0 !important; padding: 16px !important;
+    background: #ffffff !important; box-shadow: none !important;
+  }
+  @page { size: A4 landscape; margin: 10mm; }
+}
