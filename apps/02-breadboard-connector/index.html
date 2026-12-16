@@ -712,10 +712,10 @@
       const DEFAULT_SUITE_SETTINGS = {
         studentName: '',
         soundEnabled: true,
-        textSize: 'normal',
+        fontScale: 'normal',
         highContrast: false,
-        reduceMotion: false,
-        showKbdHints: true
+        reducedMotion: false,
+        showShortcuts: true
       };
 
       const DEFAULT_APP_SETTINGS = {
@@ -749,6 +749,13 @@
       }
 
       let suiteSettings = loadSettings(SUITE_SETTINGS_KEY, DEFAULT_SUITE_SETTINGS);
+      // Migrazione dei vecchi nomi di campo (uniformati a Breadboard Trainer)
+      try {
+        const legacy = JSON.parse(localStorage.getItem(SUITE_SETTINGS_KEY)) || {};
+        if (legacy.textSize !== undefined && legacy.fontScale === undefined) suiteSettings.fontScale = legacy.textSize;
+        if (legacy.reduceMotion !== undefined && legacy.reducedMotion === undefined) suiteSettings.reducedMotion = legacy.reduceMotion;
+        if (legacy.showKbdHints !== undefined && legacy.showShortcuts === undefined) suiteSettings.showShortcuts = legacy.showKbdHints;
+      } catch (e) {}
       let appSettings = loadSettings(APP_SETTINGS_KEY, DEFAULT_APP_SETTINGS);
 
       /* =========================================================================
@@ -2199,9 +2206,9 @@
        * ========================================================================= */
       function applySettingsToDOM() {
         const html = document.documentElement;
-        html.classList.toggle('suite-large-text', suiteSettings.textSize === 'large');
+        html.classList.toggle('suite-large-text', suiteSettings.fontScale === 'large');
         html.classList.toggle('suite-high-contrast', Boolean(suiteSettings.highContrast));
-        html.classList.toggle('suite-reduce-motion', Boolean(suiteSettings.reduceMotion));
+        html.classList.toggle('suite-reduce-motion', Boolean(suiteSettings.reducedMotion));
 
         // Pulsante audio header
         document.getElementById('audio-icon').textContent = suiteSettings.soundEnabled ? '🔊' : '🔇';
@@ -2209,20 +2216,20 @@
 
         // Suggerimenti tastiera
         document.querySelectorAll('.kbd-hint').forEach((el) => {
-          el.style.display = suiteSettings.showKbdHints ? 'inline-block' : 'none';
+          el.style.display = suiteSettings.showShortcuts ? 'inline-block' : 'none';
         });
         const kbdFooter = document.getElementById('kbd-footer');
         if (kbdFooter) {
-          kbdFooter.style.display = suiteSettings.showKbdHints ? 'flex' : 'none';
+          kbdFooter.style.display = suiteSettings.showShortcuts ? 'flex' : 'none';
         }
 
         // Sincronizza controlli modale impostazioni
         document.getElementById('set-student-name').value = suiteSettings.studentName || '';
         document.getElementById('set-sound').checked = Boolean(suiteSettings.soundEnabled);
-        document.getElementById('set-text-size').value = suiteSettings.textSize || 'normal';
+        document.getElementById('set-text-size').value = suiteSettings.fontScale || 'normal';
         document.getElementById('set-high-contrast').checked = Boolean(suiteSettings.highContrast);
-        document.getElementById('set-reduce-motion').checked = Boolean(suiteSettings.reduceMotion);
-        document.getElementById('set-kbd-hints').checked = Boolean(suiteSettings.showKbdHints);
+        document.getElementById('set-reduce-motion').checked = Boolean(suiteSettings.reducedMotion);
+        document.getElementById('set-kbd-hints').checked = Boolean(suiteSettings.showShortcuts);
 
         document.getElementById('set-show-traces').checked = Boolean(appSettings.showTracesAfterAnswer);
         document.getElementById('set-show-coords').checked = Boolean(appSettings.showCoordsText);
@@ -2295,7 +2302,7 @@
           applySettingsToDOM();
         });
         document.getElementById('set-text-size').addEventListener('change', (e) => {
-          suiteSettings.textSize = e.target.value;
+          suiteSettings.fontScale = e.target.value;
           saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
           applySettingsToDOM();
         });
@@ -2305,12 +2312,12 @@
           applySettingsToDOM();
         });
         document.getElementById('set-reduce-motion').addEventListener('change', (e) => {
-          suiteSettings.reduceMotion = e.target.checked;
+          suiteSettings.reducedMotion = e.target.checked;
           saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
           applySettingsToDOM();
         });
         document.getElementById('set-kbd-hints').addEventListener('change', (e) => {
-          suiteSettings.showKbdHints = e.target.checked;
+          suiteSettings.showShortcuts = e.target.checked;
           saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
           applySettingsToDOM();
         });
