@@ -1,0 +1,3978 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breadboard Trainer - Connessioni Elettriche</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Animazione di comparsa pannelli */
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .pop-in {
+      animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Pulsazione morbida per i marker target A e B */
+    @keyframes targetPulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.75;
+      }
+      50% {
+        transform: scale(1.38);
+        opacity: 0.15;
+      }
+    }
+    .target-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: targetPulse 1.9s ease-in-out infinite;
+    }
+
+    /* Ombra morbida per ponticelli blu e resistenze */
+    .jumper-shadow {
+      filter: drop-shadow(0px 2px 2px rgba(15, 23, 42, 0.24));
+    }
+
+    /* Focus accessibile sui pulsanti */
+    button:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    /* Preferenze comuni alla Suite Circuiti */
+    html.suite-font-large {
+      font-size: 112%;
+    }
+    html.suite-reduced-motion *,
+    html.suite-reduced-motion *::before,
+    html.suite-reduced-motion *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    html.suite-high-contrast body {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    html.suite-high-contrast header,
+    html.suite-high-contrast aside,
+    html.suite-high-contrast section {
+      border-color: #64748b !important;
+    }
+    html.suite-hide-shortcuts kbd,
+    html.suite-hide-shortcuts #shortcuts-bar {
+      display: none !important;
+    }
+
+    /* Preferenze specifiche di Breadboard Trainer */
+    html.app-hide-coords #coords-panel {
+      display: none !important;
+    }
+    html.app-hide-comp-count #badge-wires-count {
+      display: none !important;
+    }
+    html.app-hide-hint #board-hint {
+      display: none !important;
+    }
+
+    /* Interruttore compatto per il pannello impostazioni */
+    .toggle-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 2.5rem;
+      height: 1.4rem;
+      flex-shrink: 0;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      transition: background-color 0.18s ease;
+      cursor: pointer;
+    }
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      top: 0.175rem;
+      left: 0.175rem;
+      width: 1.05rem;
+      height: 1.05rem;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s ease;
+    }
+    .toggle-switch input:checked + .toggle-track {
+      background-color: #2563eb;
+    }
+    .toggle-switch input:checked + .toggle-track::after {
+      transform: translateX(1.1rem);
+    }
+    .toggle-switch input:focus-visible + .toggle-track {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    /* Stili per l'attestato di fine livello e fine percorso */
+    .cert-paper {
+      background-image:
+        radial-gradient(circle at 12% 16%, rgba(59, 130, 246, 0.06), transparent 42%),
+        radial-gradient(circle at 88% 84%, rgba(245, 158, 11, 0.07), transparent 42%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+    }
+
+    /* Stampa pulita solo dell'attestato in formato orizzontale */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      body * {
+        visibility: hidden !important;
+      }
+      #certificate-printable,
+      #certificate-printable * {
+        visibility: visible !important;
+      }
+      #certificate-printable {
+        position: fixed !important;
+        inset: 0 !important;
+        margin: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- HEADER PRINCIPALE -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Icona breadboard stilizzata -->
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="2 2" />
+            <circle cx="7.5" cy="9" r="1" fill="currentColor" />
+            <circle cx="7.5" cy="15" r="1" fill="currentColor" />
+            <circle cx="16.5" cy="9" r="1" fill="currentColor" />
+            <circle cx="16.5" cy="15" r="1" fill="currentColor" />
+            <path d="M7.5 9 C 10 6, 14 6, 16.5 9" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+            Breadboard Trainer
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">
+            Allenamento su nodi elettrici, fili blu e resistenze
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Toggle audio -->
+        <button
+          id="btn-sound"
+          type="button"
+          class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          title="Attiva o disattiva gli effetti sonori"
+          aria-label="Attiva o disattiva effetti sonori"
+        >
+          <span id="sound-icon" class="w-4 h-4 inline-flex items-center justify-center"></span>
+          <span class="hidden sm:inline" id="sound-label">Audio</span>
+        </button>
+
+        <!-- Guida breadboard -->
+        <button
+          id="btn-guide"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Guida</span>
+        </button>
+
+        <!-- Impostazioni (Suite + App specifica) -->
+        <button
+          id="btn-settings"
+          type="button"
+          class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          title="Apri impostazioni della suite e dell'app"
+          aria-label="Apri impostazioni"
+        >
+          <svg class="w-4 h-4 shrink-0 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline">Impostazioni</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE A 3 FASCE VERTICALI -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+      <!-- FASCIA 1 (SINISTRA): LIVELLO, AVANZAMENTO DOMANDE E TENTATIVI -->
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+        <!-- Intestazione Livello -->
+        <div class="flex flex-col gap-1.5 pb-3 border-b border-slate-100">
+          <div class="flex items-center justify-between gap-2">
+            <span
+              id="badge-level"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-extrabold tracking-wide uppercase shadow-sm"
+            >
+              Livello 1
+            </span>
+            <span id="label-question-counter" class="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+              1 / 20
+            </span>
+          </div>
+          <p id="label-level-desc" class="text-xs sm:text-sm font-medium text-slate-600 mt-1">
+            1–2 fili blu · 1 resistenza
+          </p>
+        </div>
+
+        <!-- Griglia 5x4 di avanzamento delle 20 domande -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+            <span>Avanzamento domande</span>
+            <span id="score-level" class="font-mono font-bold text-emerald-700">0 / 20</span>
+          </div>
+          <div id="progress-dots" class="grid grid-cols-5 gap-1.5">
+            <!-- Generati via JavaScript -->
+          </div>
+        </div>
+
+        <!-- Tentativi residui nel livello (palette calma, senza rosso) -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tentativi</span>
+            <div id="lives-icons" class="flex items-center gap-1.5">
+              <!-- Generati via JavaScript -->
+            </div>
+          </div>
+          <div id="label-mistakes-hint" class="text-xs font-semibold text-slate-600">
+            0 sviste su 3 nel livello
+          </div>
+          <p class="text-[11px] text-slate-500 leading-snug">
+            Dopo 3 risposte da rivedere si riparte dalla Domanda 1 del livello.
+          </p>
+        </div>
+
+        <!-- Percorso dei 3 Livelli -->
+        <div class="flex flex-col gap-2 pt-1 border-t border-slate-100">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Percorso</span>
+          <div id="levels-nav" class="flex flex-col gap-1.5">
+            <!-- Generati via JavaScript -->
+          </div>
+
+          <!-- Pulsante rapido Attestato Finale (visibile al completamento di tutti i livelli) -->
+          <button
+            id="btn-open-final-cert"
+            type="button"
+            class="hidden mt-1 w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+            </svg>
+            <span>Attestato Fine Percorso</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- FASCIA 2 (CENTRALE): BREADBOARD INTERATTIVA -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col">
+        <!-- Barra superiore legenda + contatore componenti -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-600">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold inline-flex items-center justify-center">A</span>
+              <span class="w-4 h-4 rounded-full bg-fuchsia-600 text-white text-[10px] font-bold inline-flex items-center justify-center">B</span>
+              Punti
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-4 h-1.5 rounded-full bg-blue-600 inline-block"></span>
+              Filo blu
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="inline-flex items-center">
+                <span class="w-1.5 h-0.5 bg-slate-400"></span>
+                <span class="w-3.5 h-2 rounded-sm bg-[#e5bf86] border border-[#b08346] inline-block"></span>
+                <span class="w-1.5 h-0.5 bg-slate-400"></span>
+              </span>
+              Resistenza
+            </span>
+          </div>
+          <span
+            id="badge-wires-count"
+            class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200"
+          >
+            1 filo blu · 1 resistenza
+          </span>
+        </div>
+
+        <!-- Contenitore responsivo SVG Breadboard -->
+        <div class="w-full max-w-[540px] mx-auto select-none">
+          <svg
+            id="breadboard-svg"
+            viewBox="0 0 540 480"
+            class="w-full h-auto rounded-2xl shadow-inner border border-slate-300/80 bg-[#e4e4e4]"
+            role="img"
+            aria-label="Breadboard elettronica con fili blu, resistenze e due punti evidenziati A e B"
+          >
+            <!-- Layer 1: Base della breadboard, binari e fori -->
+            <g id="layer-board"></g>
+            <!-- Layer 2: Piste interne evidenziate dopo la risposta -->
+            <g id="layer-traces"></g>
+            <!-- Layer 3: Resistenze assiali -->
+            <g id="layer-resistors"></g>
+            <!-- Layer 4: Fili blu (ponticelli) -->
+            <g id="layer-wires"></g>
+            <!-- Layer 5: Indicatori Target A e B -->
+            <g id="layer-targets"></g>
+          </svg>
+        </div>
+
+        <!-- Coordinate dei due punti (badge compatti su una riga sotto la breadboard) -->
+        <div id="coords-panel" class="w-full max-w-[540px] mx-auto mt-3 grid grid-cols-2 gap-2">
+          <div class="bg-amber-50/90 border border-amber-200 rounded-xl px-2.5 py-2 flex items-center gap-2 min-w-0">
+            <div class="w-6 h-6 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-sm">
+              A
+            </div>
+            <div class="min-w-0 flex items-baseline gap-1.5">
+              <span class="hidden sm:inline text-[11px] font-semibold text-amber-800/80 uppercase shrink-0">Punto A:</span>
+              <span id="coord-a" class="text-xs sm:text-sm font-bold font-mono text-slate-900 truncate">
+                3a
+              </span>
+            </div>
+          </div>
+
+          <div class="bg-fuchsia-50/90 border border-fuchsia-200 rounded-xl px-2.5 py-2 flex items-center gap-2 min-w-0">
+            <div class="w-6 h-6 rounded-md bg-fuchsia-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-sm">
+              B
+            </div>
+            <div class="min-w-0 flex items-baseline gap-1.5">
+              <span class="hidden sm:inline text-[11px] font-semibold text-fuchsia-800/80 uppercase shrink-0">Punto B:</span>
+              <span id="coord-b" class="text-xs sm:text-sm font-bold font-mono text-slate-900 truncate">
+                3e
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p id="board-hint" class="text-[11px] text-slate-500 mt-3 text-center leading-relaxed">
+          Suggerimento: piste interne e fili blu uniscono lo <strong>stesso nodo</strong>; una resistenza chiude il percorso ma collega <strong>due nodi diversi</strong>.
+        </p>
+      </section>
+
+      <!-- FASCIA 3 (DESTRA): SCHEDA DOMANDA E CONTROLLI DI RISPOSTA -->
+      <section id="question-card" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm flex flex-col gap-4">
+        <div>
+          <span class="inline-block text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg mb-2">
+            Analisi Elettrica
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+            I punti <span class="text-amber-600">A</span> e <span class="text-fuchsia-600">B</span> sono elettricamente connessi?
+          </h2>
+        </div>
+
+        <!-- PULSANTI DI RISPOSTA (3 STATI FISICI) -->
+        <div id="answer-buttons" class="flex flex-col gap-2.5 pt-1">
+          <button
+            id="btn-same-node"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-left bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white shadow-sm transition flex items-center gap-3 cursor-pointer"
+          >
+            <div class="w-8 h-8 rounded-lg bg-emerald-700/70 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm sm:text-base leading-tight">Sì, fanno parte dello stesso nodo elettrico</div>
+              <div class="text-[11px] text-emerald-100 leading-snug">Solo piste interne e fili blu</div>
+            </div>
+            <kbd class="hidden sm:inline-block text-[11px] font-mono bg-emerald-700/70 px-1.5 py-0.5 rounded text-emerald-100 shrink-0">1</kbd>
+          </button>
+
+          <button
+            id="btn-via-resistor"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-left bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white shadow-sm transition flex items-center gap-3 cursor-pointer"
+          >
+            <div class="w-8 h-8 rounded-lg bg-amber-700/70 flex items-center justify-center shrink-0">
+              <!-- Icona resistenza a zig-zag -->
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2 12h3l1.5-4 3 8 3-8 3 8 1.5-4h5" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm sm:text-base leading-tight">Sì, ma solo tramite una resistenza</div>
+              <div class="text-[11px] text-amber-100 leading-snug">Percorso chiuso, ma su nodi diversi</div>
+            </div>
+            <kbd class="hidden sm:inline-block text-[11px] font-mono bg-amber-700/70 px-1.5 py-0.5 rounded text-amber-100 shrink-0">2</kbd>
+          </button>
+
+          <button
+            id="btn-isolated"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl text-left bg-slate-600 hover:bg-slate-700 active:scale-[0.99] text-white shadow-sm transition flex items-center gap-3 cursor-pointer"
+          >
+            <div class="w-8 h-8 rounded-lg bg-slate-700/80 flex items-center justify-center shrink-0">
+              <!-- Icona circuito aperto -->
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h5m8 0h5M8 12l5-5" />
+                <circle cx="8" cy="12" r="1.5" fill="currentColor" />
+                <circle cx="16" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm sm:text-base leading-tight">No, sono elettricamente isolati</div>
+              <div class="text-[11px] text-slate-200 leading-snug">Circuito aperto, nessun percorso</div>
+            </div>
+            <kbd class="hidden sm:inline-block text-[11px] font-mono bg-slate-700/80 px-1.5 py-0.5 rounded text-slate-200 shrink-0">3</kbd>
+          </button>
+        </div>
+
+        <!-- PANNELLO FEEDBACK E SPIEGAZIONE (visibile dopo la risposta) -->
+        <div id="feedback-box" class="hidden pop-in rounded-xl border p-4 flex flex-col gap-3">
+          <button
+            id="btn-toggle-explanation"
+            type="button"
+            aria-expanded="false"
+            aria-controls="feedback-explanation-wrap"
+            class="w-full text-left flex items-start gap-3 rounded-lg -m-1 p-1 transition hover:opacity-90 cursor-pointer"
+          >
+            <div id="feedback-icon" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+              <!-- Icona esito -->
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 id="feedback-title" class="font-extrabold text-sm sm:text-base leading-snug">
+                Risposta corretta!
+              </h3>
+              <div id="feedback-toggle-hint" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold">
+                <span id="feedback-toggle-label">Mostra spiegazione</span>
+                <svg
+                  id="feedback-toggle-chevron"
+                  class="w-3.5 h-3.5 transition-transform duration-200 shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+          </button>
+
+          <div id="feedback-explanation-wrap" class="hidden pt-2.5 border-t border-slate-200/80">
+            <p id="feedback-explanation" class="text-xs sm:text-sm leading-relaxed">
+              Spiegazione del percorso elettrico.
+            </p>
+          </div>
+
+          <button
+            id="btn-next"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl font-bold text-sm sm:text-base bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span id="btn-next-label">Prossima Domanda</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Promemoria scorciatoie da tastiera -->
+        <div id="shortcuts-bar" class="mt-auto pt-3 border-t border-slate-100 hidden sm:flex items-center justify-between text-[11px] text-slate-400">
+          <span>Scorciatoie</span>
+          <span class="font-mono text-slate-500">1 · 2 · 3 · Invio = Avanti</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODALE GUIDA RAPIDA -->
+  <div
+    id="modal-guide"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="guide-title"
+  >
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 pop-in">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 id="guide-title" class="text-lg font-extrabold text-slate-900">
+          Come funziona la Breadboard
+        </h2>
+        <button
+          id="btn-close-guide"
+          type="button"
+          class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer"
+          aria-label="Chiudi guida"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <p class="font-bold text-slate-800 mb-1">1. Strisce orizzontali (a–e e f–j)</p>
+          <p>
+            Nella zona centrale, i 5 fori da <strong>a</strong> a <strong>e</strong> della stessa riga sono uniti internamente da una lamella di rame. Lo stesso vale per i 5 fori da <strong>f</strong> a <strong>j</strong>.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <p class="font-bold text-slate-800 mb-1">2. Solco centrale isolante</p>
+          <p>
+            Il canale centrale separa elettricamente la metà sinistra (<strong>a–e</strong>) dalla metà destra (<strong>f–j</strong>). Ad esempio <strong>4e</strong> e <strong>4f</strong> non sono collegati tra loro, a meno che un filo o un componente non faccia da ponte.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <p class="font-bold text-slate-800 mb-1">3. Binari verticali di alimentazione (+ e −)</p>
+          <p>
+            Tutti i fori della colonna <span class="text-red-700 font-bold">+</span> sono uniti verticalmente lungo tutta la colonna; lo stesso vale per la colonna <span class="text-slate-900 font-bold">−</span>. I binari di sinistra e di destra sono <strong>indipendenti</strong> tra loro.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200/90 text-amber-950">
+          <p class="font-bold mb-1">4. Fili blu vs Resistenze (i 3 possibili casi)</p>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li><strong>Sì, stesso nodo:</strong> esiste una strada fatta solo di piste interne e fili blu (continuità diretta).</li>
+            <li><strong>Tramite resistenza:</strong> esiste un percorso chiuso tra A e B, ma attraversa almeno una resistenza (quindi sono su due nodi diversi).</li>
+            <li><strong>No, isolati:</strong> circuito aperto, nessun percorso collega A e B.</li>
+          </ul>
+        </div>
+
+        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900">
+          <p class="font-bold mb-1">Regole della sfida (3 Livelli × 20 Domande)</p>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li><strong>Livello 1:</strong> 1–2 fili blu · 1 resistenza</li>
+            <li><strong>Livello 2:</strong> 2–4 fili blu · 1–2 resistenze</li>
+            <li><strong>Livello 3:</strong> 4–5 fili blu · 2–3 resistenze</li>
+            <li>Dopo <strong>3 risposte da rivedere</strong> nello stesso livello si riparte insieme dalla <strong>Domanda 1</strong> con nuovi circuiti.</li>
+          </ul>
+        </div>
+      </div>
+
+      <button
+        id="btn-close-guide-bottom"
+        type="button"
+        class="mt-5 w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition cursor-pointer"
+      >
+        Ho capito, torniamo alla breadboard
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE EVENTI DI LIVELLO (RIPARTENZA / PASSAGGIO LIVELLO / VITTORIA) -->
+  <div
+    id="modal-event"
+    class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="event-title"
+  >
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 text-center pop-in">
+      <div id="event-icon-wrap" class="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center">
+        <!-- Icona dinamica -->
+      </div>
+      <h2 id="event-title" class="text-xl font-extrabold text-slate-900 mb-2">
+        Livello Completato!
+      </h2>
+      <p id="event-message" class="text-sm text-slate-600 leading-relaxed mb-4">
+        Messaggio riepilogativo.
+      </p>
+      <div id="event-stats" class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-5 flex flex-col gap-1 text-xs font-mono font-semibold text-slate-700">
+        <!-- Statistiche dinamiche -->
+      </div>
+      <button
+        id="btn-event-action"
+        type="button"
+        class="w-full py-3 px-4 rounded-xl font-bold text-sm sm:text-base text-white shadow-sm transition cursor-pointer"
+      >
+        Continua
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE ATTESTATO (FINE LIVELLO E FINE PERCORSO) -->
+  <div
+    id="modal-certificate"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cert-modal-heading"
+  >
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[94vh] overflow-y-auto p-4 sm:p-6 pop-in flex flex-col gap-4">
+      <!-- Intestazione strumenti attestato -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="cert-modal-icon" class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 id="cert-modal-heading" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">
+              Attestato di Livello
+            </h2>
+            <p id="cert-modal-subtitle" class="text-xs text-slate-500 truncate">
+              Personalizza il nome e salva o stampa il tuo traguardo
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Selettore rapido tra Attestato Livello 3 e Fine Percorso (visibile a fine percorso) -->
+          <div id="cert-view-switcher" class="hidden inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
+            <button
+              id="btn-cert-tab-final"
+              type="button"
+              class="px-2.5 py-1 rounded-lg transition cursor-pointer"
+            >
+              Fine Percorso
+            </button>
+            <button
+              id="btn-cert-tab-level3"
+              type="button"
+              class="px-2.5 py-1 rounded-lg transition cursor-pointer"
+            >
+              Livello 3
+            </button>
+          </div>
+
+          <button
+            id="btn-close-cert"
+            type="button"
+            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer shrink-0"
+            aria-label="Chiudi attestato"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Campo personalizzazione Nome e Cognome -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+        <label for="cert-student-input" class="text-xs font-bold text-slate-600 shrink-0">
+          Intestato a:
+        </label>
+        <input
+          id="cert-student-input"
+          type="text"
+          maxlength="48"
+          placeholder="Inserisci il tuo nome e cognome (opzionale)"
+          class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500"
+        />
+        <span class="text-[11px] text-slate-400 hidden md:inline shrink-0">
+          Salvato anche per la suite
+        </span>
+      </div>
+
+      <!-- ANTEPRIMA VISIVA DELL'ATTESTATO (STAMPABILE) -->
+      <div
+        id="certificate-printable"
+        class="cert-paper relative rounded-2xl border-2 p-3 sm:p-4 bg-white shadow-sm overflow-hidden"
+      >
+        <!-- Cornice interna doppia -->
+        <div
+          id="cert-inner-frame"
+          class="rounded-xl border border-dashed p-5 sm:p-7 flex flex-col gap-5 relative bg-white/85"
+        >
+          <!-- Intestazione Attestato -->
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div id="cert-emblem-box" class="w-11 h-11 rounded-xl text-white flex items-center justify-center shadow-sm shrink-0">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                  <line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="2 2" />
+                  <circle cx="7.5" cy="9" r="1" fill="currentColor" />
+                  <circle cx="16.5" cy="15" r="1" fill="currentColor" />
+                  <path d="M7.5 9 C 10 6, 14 6, 16.5 9" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-400">
+                  Suite Allenamento Circuiti · Breadboard Trainer
+                </div>
+                <div id="cert-kicker" class="text-xs font-extrabold uppercase tracking-wider mt-0.5">
+                  Attestato di Completamento Livello
+                </div>
+              </div>
+            </div>
+
+            <!-- Badge / Coccarda -->
+            <div
+              id="cert-tier-badge"
+              class="px-3 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider border shadow-sm shrink-0"
+            >
+              Livello 1
+            </div>
+          </div>
+
+          <!-- Corpo centrale: Titolo + Nome destinatario + Descrizione -->
+          <div class="text-center py-2 sm:py-3 flex flex-col items-center gap-2">
+            <h3 id="cert-main-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Livello 1 Completato
+            </h3>
+            <p class="text-xs uppercase tracking-[0.16em] text-slate-400 font-semibold mt-1">
+              Si attesta che
+            </p>
+            <div
+              id="cert-recipient-name"
+              class="text-xl sm:text-2xl font-extrabold text-slate-900 border-b-2 pb-1.5 px-6 min-w-[220px] max-w-full truncate"
+            >
+              Partecipante
+            </div>
+            <p id="cert-description" class="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed mt-1">
+              Descrizione del traguardo raggiunto.
+            </p>
+          </div>
+
+          <!-- Metriche principali -->
+          <div id="cert-metrics-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <!-- Popolato via JavaScript -->
+          </div>
+
+          <!-- Riepilogo livelli (mostrato nell'attestato di fine percorso) -->
+          <div id="cert-levels-breakdown" class="hidden rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+              Dettaglio dei 3 Livelli Superati
+            </div>
+            <div id="cert-levels-rows" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <!-- Popolato via JavaScript -->
+            </div>
+          </div>
+
+          <!-- Competenze verificate -->
+          <div class="flex flex-col gap-2">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              Competenze verificate
+            </div>
+            <div id="cert-competencies" class="flex flex-wrap gap-1.5">
+              <!-- Popolato via JavaScript -->
+            </div>
+          </div>
+
+          <!-- Piè di pagina con data, codice verifica e sigillo -->
+          <div class="pt-4 mt-1 border-t border-slate-200/80 flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-col gap-0.5 text-xs">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Data di conseguimento</span>
+              <span id="cert-date" class="font-bold text-slate-800">14 dicembre 2026</span>
+              <span id="cert-code" class="text-[11px] font-mono text-slate-400 mt-0.5">ID: BBT-L1-0000</span>
+            </div>
+
+            <!-- Sigillo grafico -->
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <div class="text-[11px] font-bold text-slate-700">Breadboard Trainer</div>
+                <div class="text-[10px] text-slate-400">Verifica automatica continuità e nodi</div>
+              </div>
+              <div
+                id="cert-seal"
+                class="w-14 h-14 rounded-full border-2 border-dashed flex flex-col items-center justify-center shrink-0"
+              >
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span id="cert-seal-label" class="text-[8px] font-extrabold uppercase tracking-wider leading-none mt-0.5">
+                  OK
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Azioni export e proseguimento -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-cert-download"
+            type="button"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Scarica PNG</span>
+          </button>
+
+          <button
+            id="btn-cert-print"
+            type="button"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Stampa / PDF</span>
+          </button>
+        </div>
+
+        <button
+          id="btn-cert-continue"
+          type="button"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span id="btn-cert-continue-label">Continua</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE IMPOSTAZIONI DOPPIO (SUITE COMUNE + APP SPECIFICA) -->
+  <div
+    id="modal-settings"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-title"
+  >
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 pop-in">
+      <!-- Intestazione modale -->
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <h2 id="settings-title" class="text-lg font-extrabold text-slate-900">
+            Impostazioni
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Preferenze salvate separatamente per la suite comune e per questa singola app.
+          </p>
+        </div>
+        <button
+          id="btn-close-settings"
+          type="button"
+          class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer shrink-0"
+          aria-label="Chiudi impostazioni"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Corpo a doppio pannello -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
+
+        <!-- PANNELLO 1: IMPOSTAZIONI COMUNI A TUTTA LA SUITE -->
+        <section class="rounded-2xl border border-indigo-200/90 bg-indigo-50/40 p-4 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-indigo-100">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+                  Comuni alla Suite
+                </span>
+                <h3 class="text-sm font-extrabold text-slate-900 truncate">
+                  Tutte le app di circuiti
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nome studente (condiviso tra gli attestati della suite) -->
+          <div class="flex flex-col gap-1.5">
+            <label for="set-suite-student" class="text-xs sm:text-sm font-semibold text-slate-800">
+              Nome sugli attestati
+            </label>
+            <input
+              id="set-suite-student"
+              type="text"
+              maxlength="48"
+              placeholder="Es. Marco Rossi (opzionale)"
+              class="w-full text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+
+          <!-- Effetti sonori -->
+          <label for="set-suite-sound" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Effetti sonori</div>
+              <div class="text-[11px] text-slate-500">Feedback audio su risposte e passaggi</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-suite-sound" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Dimensione testo -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="set-suite-font" class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Dimensione testo</div>
+              <div class="text-[11px] text-slate-500">Utile per LIM o maggiore leggibilità</div>
+            </label>
+            <select
+              id="set-suite-font"
+              class="text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 cursor-pointer shrink-0"
+            >
+              <option value="normal">Normale</option>
+              <option value="large">Grande</option>
+            </select>
+          </div>
+
+          <!-- Alto contrasto -->
+          <label for="set-suite-contrast" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Alto contrasto</div>
+              <div class="text-[11px] text-slate-500">Bordi e sfondi più marcati</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-suite-contrast" type="checkbox" />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Riduci animazioni -->
+          <label for="set-suite-motion" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Riduci animazioni</div>
+              <div class="text-[11px] text-slate-500">Disattiva pulsazioni e transizioni</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-suite-motion" type="checkbox" />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Scorciatoie da tastiera -->
+          <label for="set-suite-shortcuts" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Suggerimenti tastiera</div>
+              <div class="text-[11px] text-slate-500">Mostra i tasti rapidi nei controlli</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-suite-shortcuts" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+        </section>
+
+        <!-- PANNELLO 2: IMPOSTAZIONI SPECIFICHE DI QUESTA APP -->
+        <section class="rounded-2xl border border-blue-200/90 bg-blue-50/40 p-4 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-blue-100">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                  <line x1="12" y1="4" x2="12" y2="20" stroke-dasharray="2 2" />
+                  <circle cx="7.5" cy="9" r="1" fill="currentColor" />
+                  <circle cx="16.5" cy="15" r="1" fill="currentColor" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-blue-600">
+                  Specifica di questa app
+                </span>
+                <h3 class="text-sm font-extrabold text-slate-900 truncate">
+                  Breadboard Trainer
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Piste interne a raggi X -->
+          <label for="set-app-xray" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Piste interne dopo risposta</div>
+              <div class="text-[11px] text-slate-500">Evidenzia le lamelle nella spiegazione</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-app-xray" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Coordinate testuali A e B -->
+          <label for="set-app-coords" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Coordinate testuali A e B</div>
+              <div class="text-[11px] text-slate-500">Disattiva per leggere solo dalla tavola</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-app-coords" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Contatore fili e resistenze -->
+          <label for="set-app-count" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Contatore componenti</div>
+              <div class="text-[11px] text-slate-500">Mostra numero di fili blu e resistenze</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-app-count" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Suggerimento sotto breadboard -->
+          <label for="set-app-hint" class="flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Promemoria breadboard</div>
+              <div class="text-[11px] text-slate-500">Mostra la nota didattica in basso</div>
+            </div>
+            <span class="toggle-switch">
+              <input id="set-app-hint" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </span>
+          </label>
+
+          <!-- Sviste consentite per livello -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="set-app-mistakes" class="min-w-0">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800">Sviste prima del riavvio</div>
+              <div class="text-[11px] text-slate-500">Tentativi disponibili per ogni livello</div>
+            </label>
+            <select
+              id="set-app-mistakes"
+              class="text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 cursor-pointer shrink-0"
+            >
+              <option value="2">2 sviste</option>
+              <option value="3" selected>3 sviste</option>
+              <option value="5">5 sviste</option>
+            </select>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Footer azioni modale -->
+      <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-reset-settings"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          >
+            Ripristina predefiniti
+          </button>
+          <span id="settings-saved-toast" class="text-xs font-semibold text-emerald-700 opacity-0 transition-opacity">
+            Salvato
+          </span>
+        </div>
+
+        <button
+          id="btn-close-settings-bottom"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition cursor-pointer"
+        >
+          Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGICA APPLICAZIONE -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURAZIONE LIVELLI E PARAMETRI BREADBOARD
+      // =========================================================================
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const LEVELS = [
+        {
+          id: 1,
+          name: 'Livello 1',
+          shortName: 'Livello 1',
+          desc: '1–2 fili blu · 1 resistenza',
+          minWires: 1,
+          maxWires: 2,
+          minResistors: 1,
+          maxResistors: 1,
+          maxMistakes: 3,
+          totalQuestions: 20,
+        },
+        {
+          id: 2,
+          name: 'Livello 2',
+          shortName: 'Livello 2',
+          desc: '2–4 fili blu · 1–2 resistenze',
+          minWires: 2,
+          maxWires: 4,
+          minResistors: 1,
+          maxResistors: 2,
+          maxMistakes: 3,
+          totalQuestions: 20,
+        },
+        {
+          id: 3,
+          name: 'Livello 3',
+          shortName: 'Livello 3',
+          desc: '4–5 fili blu · 2–3 resistenze',
+          minWires: 4,
+          maxWires: 5,
+          minResistors: 2,
+          maxResistors: 3,
+          maxMistakes: 3,
+          totalQuestions: 20,
+        },
+      ];
+
+      // Codici colore realistici (4 bande) per le resistenze sulla breadboard
+      const RESISTOR_SPECS = [
+        { label: '1 kΩ', bands: ['#7c2d12', '#111827', '#dc2626', '#d97706'] },
+        { label: '220 Ω', bands: ['#dc2626', '#dc2626', '#7c2d12', '#d97706'] },
+        { label: '4.7 kΩ', bands: ['#eab308', '#7e22ce', '#dc2626', '#d97706'] },
+        { label: '10 kΩ', bands: ['#7c2d12', '#111827', '#ea580c', '#d97706'] },
+      ];
+
+      // Geometria della breadboard (10 righe)
+      const NUM_ROWS = 10;
+      const ROW_START_Y = 92;
+      const ROW_STEP_Y = 37;
+
+      const LEFT_RAIL_X = { '+': 36, '-': 68 };
+      const RIGHT_RAIL_X = { '+': 472, '-': 504 };
+      const LEFT_COLS = ['a', 'b', 'c', 'd', 'e'];
+      const RIGHT_COLS = ['f', 'g', 'h', 'i', 'j'];
+      const COL_X = {
+        a: 142,
+        b: 168,
+        c: 194,
+        d: 220,
+        e: 246,
+        f: 294,
+        g: 320,
+        h: 346,
+        i: 372,
+        j: 398,
+      };
+
+      // =========================================================================
+      // 2. STRUTTURA DATI DEI FORI E DELLE STRISCE INTERNE
+      // =========================================================================
+      const ALL_HOLES = [];
+      const HOLE_MAP = new Map();
+      const STRIP_TO_HOLES = new Map();
+
+      function registerHole(hole) {
+        ALL_HOLES.push(hole);
+        HOLE_MAP.set(hole.id, hole);
+        if (!STRIP_TO_HOLES.has(hole.stripId)) {
+          STRIP_TO_HOLES.set(hole.stripId, []);
+        }
+        STRIP_TO_HOLES.get(hole.stripId).push(hole);
+      }
+
+      // Costruzione fori (10 righe × 14 colonne = 140 fori)
+      for (let row = 1; row <= NUM_ROWS; row++) {
+        const y = ROW_START_Y + (row - 1) * ROW_STEP_Y;
+
+        // Binari sinistri (+ e −)
+        registerHole({
+          id: `RL_P_${row}`,
+          type: 'rail',
+          railSide: 'L',
+          polarity: '+',
+          row,
+          x: LEFT_RAIL_X['+'],
+          y,
+          stripId: 'RAIL_L_P',
+          label: `SX + (riga ${row})`,
+          shortLabel: `SX+${row}`,
+          stripDesc: 'il binario verticale sinistro (+)',
+        });
+        registerHole({
+          id: `RL_M_${row}`,
+          type: 'rail',
+          railSide: 'L',
+          polarity: '-',
+          row,
+          x: LEFT_RAIL_X['-'],
+          y,
+          stripId: 'RAIL_L_M',
+          label: `SX − (riga ${row})`,
+          shortLabel: `SX−${row}`,
+          stripDesc: 'il binario verticale sinistro (−)',
+        });
+
+        // Terminali centrali sinistra (a–e)
+        for (const col of LEFT_COLS) {
+          registerHole({
+            id: `T_${row}_${col}`,
+            type: 'terminal',
+            side: 'L',
+            row,
+            col,
+            x: COL_X[col],
+            y,
+            stripId: `ROW_${row}_L`,
+            label: `${row}${col}`,
+            shortLabel: `${row}${col}`,
+            stripDesc: `la striscia ${row}a–${row}e`,
+          });
+        }
+
+        // Terminali centrali destra (f–j)
+        for (const col of RIGHT_COLS) {
+          registerHole({
+            id: `T_${row}_${col}`,
+            type: 'terminal',
+            side: 'R',
+            row,
+            col,
+            x: COL_X[col],
+            y,
+            stripId: `ROW_${row}_R`,
+            label: `${row}${col}`,
+            shortLabel: `${row}${col}`,
+            stripDesc: `la striscia ${row}f–${row}j`,
+          });
+        }
+
+        // Binari destri (+ e −)
+        registerHole({
+          id: `RR_P_${row}`,
+          type: 'rail',
+          railSide: 'R',
+          polarity: '+',
+          row,
+          x: RIGHT_RAIL_X['+'],
+          y,
+          stripId: 'RAIL_R_P',
+          label: `DX + (riga ${row})`,
+          shortLabel: `DX+${row}`,
+          stripDesc: 'il binario verticale destro (+)',
+        });
+        registerHole({
+          id: `RR_M_${row}`,
+          type: 'rail',
+          railSide: 'R',
+          polarity: '-',
+          row,
+          x: RIGHT_RAIL_X['-'],
+          y,
+          stripId: 'RAIL_R_M',
+          label: `DX − (riga ${row})`,
+          shortLabel: `DX−${row}`,
+          stripDesc: 'il binario verticale destro (−)',
+        });
+      }
+
+      const ALL_STRIPS = Array.from(STRIP_TO_HOLES.keys());
+
+      function getStripDisplayName(stripId) {
+        if (stripId === 'RAIL_L_P') return 'binario SX (+)';
+        if (stripId === 'RAIL_L_M') return 'binario SX (−)';
+        if (stripId === 'RAIL_R_P') return 'binario DX (+)';
+        if (stripId === 'RAIL_R_M') return 'binario DX (−)';
+        const match = /^ROW_(\d+)_(L|R)$/.exec(stripId);
+        if (match) {
+          const r = match[1];
+          return match[2] === 'L' ? `striscia ${r}a–${r}e` : `striscia ${r}f–${r}j`;
+        }
+        return stripId;
+      }
+
+      // =========================================================================
+      // 3. MOTORE DI ANALISI ELETTRICA (NODI DIRETTI + PERCORSI RESISTIVI)
+      // =========================================================================
+      function buildWireGraph(wires) {
+        const adj = new Map();
+        for (const stripId of ALL_STRIPS) {
+          adj.set(stripId, []);
+        }
+        wires.forEach((wire, idx) => {
+          const s1 = wire.from.stripId;
+          const s2 = wire.to.stripId;
+          adj.get(s1).push({ toStrip: s2, kind: 'wire', component: wire, idx });
+          adj.get(s2).push({ toStrip: s1, kind: 'wire', component: wire, idx });
+        });
+        return adj;
+      }
+
+      function buildFullGraph(wires, resistors) {
+        const adj = buildWireGraph(wires);
+        resistors.forEach((resistor, idx) => {
+          const s1 = resistor.from.stripId;
+          const s2 = resistor.to.stripId;
+          adj.get(s1).push({ toStrip: s2, kind: 'resistor', component: resistor, idx });
+          adj.get(s2).push({ toStrip: s1, kind: 'resistor', component: resistor, idx });
+        });
+        return adj;
+      }
+
+      function getConnectedComponent(adj, startStrip) {
+        const visited = new Set([startStrip]);
+        const queue = [startStrip];
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          for (const edge of adj.get(curr)) {
+            if (!visited.has(edge.toStrip)) {
+              visited.add(edge.toStrip);
+              queue.push(edge.toStrip);
+            }
+          }
+        }
+        return visited;
+      }
+
+      function findShortestPathInGraph(adj, startStrip, goalStrip) {
+        if (startStrip === goalStrip) {
+          return { found: true, strips: [startStrip], edges: [] };
+        }
+        const visited = new Set([startStrip]);
+        const parent = new Map();
+        const queue = [startStrip];
+
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          if (curr === goalStrip) {
+            const strips = [];
+            const edges = [];
+            let walker = goalStrip;
+            while (walker !== startStrip) {
+              strips.unshift(walker);
+              const step = parent.get(walker);
+              edges.unshift(step.edge);
+              walker = step.prevStrip;
+            }
+            strips.unshift(startStrip);
+            return { found: true, strips, edges };
+          }
+
+          for (const edge of adj.get(curr)) {
+            if (!visited.has(edge.toStrip)) {
+              visited.add(edge.toStrip);
+              parent.set(edge.toStrip, { prevStrip: curr, edge });
+              queue.push(edge.toStrip);
+            }
+          }
+        }
+        return { found: false };
+      }
+
+      /**
+       * Determina con rigore fisico lo stato tra holeA e holeB:
+       * 1) 'same_node': percorso composto solo da piste interne e fili blu
+       * 2) 'via_resistor': nessun percorso diretto, ma percorso chiuso via >= 1 resistenza
+       * 3) 'isolated': circuito aperto, nessun percorso conduttivo
+       */
+      function analyzeConnection(wireAdj, fullAdj, holeA, holeB) {
+        const startStrip = holeA.stripId;
+        const goalStrip = holeB.stripId;
+
+        const directPath = findShortestPathInGraph(wireAdj, startStrip, goalStrip);
+        if (directPath.found) {
+          return {
+            status: 'same_node',
+            strips: directPath.strips,
+            edges: directPath.edges,
+            wires: directPath.edges.filter((e) => e.kind === 'wire').map((e) => e.component),
+            resistors: [],
+          };
+        }
+
+        const resistivePath = findShortestPathInGraph(fullAdj, startStrip, goalStrip);
+        if (resistivePath.found) {
+          return {
+            status: 'via_resistor',
+            strips: resistivePath.strips,
+            edges: resistivePath.edges,
+            wires: resistivePath.edges.filter((e) => e.kind === 'wire').map((e) => e.component),
+            resistors: resistivePath.edges.filter((e) => e.kind === 'resistor').map((e) => e.component),
+          };
+        }
+
+        return {
+          status: 'isolated',
+          compA: getConnectedComponent(fullAdj, startStrip),
+          compB: getConnectedComponent(fullAdj, goalStrip),
+          wires: [],
+          resistors: [],
+        };
+      }
+
+      // =========================================================================
+      // 4. GENERATORE DI DOMANDE DIDATTICHE E BILANCIATE (3 STATI)
+      // =========================================================================
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function generateLevelQuestions(levelConfig) {
+        const base = Math.floor(levelConfig.totalQuestions / 3);
+        const rem = levelConfig.totalQuestions % 3;
+        const categories = shuffle(['same_node', 'via_resistor', 'isolated']);
+        const outcomes = shuffle(
+          categories.flatMap((cat, idx) =>
+            Array(base + (idx < rem ? 1 : 0)).fill(cat)
+          )
+        );
+
+        return outcomes.map((wantStatus) =>
+          generateSingleQuestion(levelConfig, wantStatus)
+        );
+      }
+
+      function pickUnusedHoleFromStrip(stripId, usedHoleIds) {
+        const candidates = STRIP_TO_HOLES.get(stripId).filter(
+          (h) => !usedHoleIds.has(h.id)
+        );
+        return candidates.length > 0 ? pickRandom(candidates) : null;
+      }
+
+      function isWireVisuallyClean(h1, h2, existingWires) {
+        const dist = Math.hypot(h2.x - h1.x, h2.y - h1.y);
+        if (dist < 36 || dist > 380) return false;
+        for (const w of existingWires) {
+          const d1 =
+            Math.hypot(w.from.x - h1.x, w.from.y - h1.y) +
+            Math.hypot(w.to.x - h2.x, w.to.y - h2.y);
+          const d2 =
+            Math.hypot(w.from.x - h2.x, w.from.y - h2.y) +
+            Math.hypot(w.to.x - h1.x, w.to.y - h1.y);
+          if (Math.min(d1, d2) < 42) return false;
+        }
+        return true;
+      }
+
+      function isResistorVisuallyClean(h1, h2, wires, resistors) {
+        const dist = Math.hypot(h2.x - h1.x, h2.y - h1.y);
+        if (dist < 52 || dist > 175) return false;
+
+        const mx = (h1.x + h2.x) / 2;
+        const my = (h1.y + h2.y) / 2;
+
+        for (const r of resistors) {
+          const rmx = (r.from.x + r.to.x) / 2;
+          const rmy = (r.from.y + r.to.y) / 2;
+          if (Math.hypot(mx - rmx, my - rmy) < 36) return false;
+        }
+
+        for (const w of wires) {
+          const d1 =
+            Math.hypot(w.from.x - h1.x, w.from.y - h1.y) +
+            Math.hypot(w.to.x - h2.x, w.to.y - h2.y);
+          const d2 =
+            Math.hypot(w.from.x - h2.x, w.from.y - h2.y) +
+            Math.hypot(w.to.x - h1.x, w.to.y - h1.y);
+          if (Math.min(d1, d2) < 42) return false;
+        }
+        return true;
+      }
+
+      function getDidacticNeighborStrips(stripId) {
+        const res = [];
+        if (stripId === 'RAIL_L_P') return ['RAIL_L_M', 'RAIL_R_P', 'ROW_3_L', 'ROW_7_L'];
+        if (stripId === 'RAIL_L_M') return ['RAIL_L_P', 'RAIL_R_M', 'ROW_4_L', 'ROW_8_L'];
+        if (stripId === 'RAIL_R_P') return ['RAIL_R_M', 'RAIL_L_P', 'ROW_3_R', 'ROW_7_R'];
+        if (stripId === 'RAIL_R_M') return ['RAIL_R_P', 'RAIL_L_M', 'ROW_4_R', 'ROW_8_R'];
+
+        const match = /^ROW_(\d+)_(L|R)$/.exec(stripId);
+        if (match) {
+          const r = Number(match[1]);
+          const side = match[2];
+          const opposite = side === 'L' ? 'R' : 'L';
+          res.push(`ROW_${r}_${opposite}`);
+          if (r > 1) res.push(`ROW_${r - 1}_${side}`);
+          if (r < NUM_ROWS) res.push(`ROW_${r + 1}_${side}`);
+        }
+        return res;
+      }
+
+      function generateSingleQuestion(levelConfig, wantStatus) {
+        const numWires = randInt(levelConfig.minWires, levelConfig.maxWires);
+        const numResistors = randInt(levelConfig.minResistors, levelConfig.maxResistors);
+
+        for (let attempt = 0; attempt < 110; attempt++) {
+          const wires = [];
+          const resistors = [];
+          const usedHoleIds = new Set();
+
+          // 1. Catena principale di fili blu
+          const chainLen = Math.min(numWires, randInt(1, Math.min(numWires, 3)));
+          let currentStrip = pickRandom(ALL_STRIPS);
+          const visitedInChain = new Set([currentStrip]);
+
+          for (let i = 0; i < chainLen; i++) {
+            const otherStrips = ALL_STRIPS.filter((s) => !visitedInChain.has(s));
+            if (otherStrips.length === 0) break;
+            const nextStrip = pickRandom(otherStrips);
+            const h1 = pickUnusedHoleFromStrip(currentStrip, usedHoleIds);
+            const h2 = pickUnusedHoleFromStrip(nextStrip, usedHoleIds);
+            if (h1 && h2 && isWireVisuallyClean(h1, h2, wires)) {
+              wires.push({ from: h1, to: h2 });
+              usedHoleIds.add(h1.id);
+              usedHoleIds.add(h2.id);
+              visitedInChain.add(nextStrip);
+              currentStrip = nextStrip;
+            }
+          }
+
+          // 2. Fili blu rimanenti
+          let safety = 0;
+          while (wires.length < numWires && safety < 65) {
+            safety++;
+            const s1 = pickRandom(ALL_STRIPS);
+            const s2 = pickRandom(ALL_STRIPS);
+            if (s1 === s2) continue;
+            const h1 = pickUnusedHoleFromStrip(s1, usedHoleIds);
+            const h2 = pickUnusedHoleFromStrip(s2, usedHoleIds);
+            if (!h1 || !h2) continue;
+            if (!isWireVisuallyClean(h1, h2, wires)) continue;
+
+            const tempWireAdj = buildWireGraph(wires);
+            if (getConnectedComponent(tempWireAdj, s1).has(s2)) continue;
+
+            wires.push({ from: h1, to: h2 });
+            usedHoleIds.add(h1.id);
+            usedHoleIds.add(h2.id);
+          }
+
+          if (wires.length < levelConfig.minWires) continue;
+
+          const wireAdj = buildWireGraph(wires);
+
+          // 3. Posizionamento resistenze tra nodi distinti
+          const stripsWithWires = Array.from(
+            new Set(wires.flatMap((w) => [w.from.stripId, w.to.stripId]))
+          );
+
+          let resSafety = 0;
+          while (resistors.length < numResistors && resSafety < 90) {
+            resSafety++;
+            const attachToWired =
+              stripsWithWires.length > 0 && (resistors.length === 0 || Math.random() < 0.7);
+            const s1 = attachToWired ? pickRandom(stripsWithWires) : pickRandom(ALL_STRIPS);
+            const comp1 = getConnectedComponent(wireAdj, s1);
+
+            const h1 = pickUnusedHoleFromStrip(s1, usedHoleIds);
+            if (!h1) continue;
+
+            const candidateHoles = ALL_HOLES.filter(
+              (h2) =>
+                !usedHoleIds.has(h2.id) &&
+                !comp1.has(h2.stripId) &&
+                isResistorVisuallyClean(h1, h2, wires, resistors)
+            );
+            if (candidateHoles.length === 0) continue;
+
+            const h2 = pickRandom(candidateHoles);
+            const spec = pickRandom(RESISTOR_SPECS);
+            resistors.push({
+              from: h1,
+              to: h2,
+              spec,
+              id: `R${resistors.length + 1}`,
+            });
+            usedHoleIds.add(h1.id);
+            usedHoleIds.add(h2.id);
+          }
+
+          if (resistors.length < levelConfig.minResistors) continue;
+
+          const fullAdj = buildFullGraph(wires, resistors);
+
+          // 4. Selezione punti target A e B
+          if (wantStatus === 'same_node') {
+            const resistorStrips = new Set(
+              resistors.flatMap((r) => [r.from.stripId, r.to.stripId])
+            );
+            const stripPairs = [];
+            for (const sA of ALL_STRIPS) {
+              const comp = getConnectedComponent(wireAdj, sA);
+              for (const sB of comp) {
+                if (sA === sB && levelConfig.id > 1 && wires.length > 0) continue;
+                let weight = sA !== sB ? 4 : 1;
+                if (resistorStrips.has(sA) || resistorStrips.has(sB)) weight += 2;
+                for (let w = 0; w < weight; w++) {
+                  stripPairs.push([sA, sB]);
+                }
+              }
+            }
+
+            if (stripPairs.length === 0) continue;
+            const [stripA, stripB] = pickRandom(stripPairs);
+            const holeA = pickUnusedHoleFromStrip(stripA, usedHoleIds);
+            if (!holeA) continue;
+            usedHoleIds.add(holeA.id);
+            const holeB = pickUnusedHoleFromStrip(stripB, usedHoleIds);
+            if (!holeB || holeA.id === holeB.id) continue;
+
+            const analysis = analyzeConnection(wireAdj, fullAdj, holeA, holeB);
+            if (analysis.status !== 'same_node') continue;
+
+            return {
+              wires,
+              resistors,
+              holeA,
+              holeB,
+              status: 'same_node',
+              analysis,
+              explanation: buildPositiveExplanation(holeA, holeB, analysis),
+            };
+          } else if (wantStatus === 'via_resistor') {
+            const stripPairs = [];
+            for (const sA of ALL_STRIPS) {
+              const wireCompA = getConnectedComponent(wireAdj, sA);
+              const fullCompA = getConnectedComponent(fullAdj, sA);
+              for (const sB of fullCompA) {
+                if (!wireCompA.has(sB)) {
+                  const weight = wireCompA.size > 1 ? 3 : 1;
+                  for (let w = 0; w < weight; w++) {
+                    stripPairs.push([sA, sB]);
+                  }
+                }
+              }
+            }
+
+            if (stripPairs.length === 0) continue;
+            const [stripA, stripB] = pickRandom(stripPairs);
+            const holeA = pickUnusedHoleFromStrip(stripA, usedHoleIds);
+            if (!holeA) continue;
+            usedHoleIds.add(holeA.id);
+            const holeB = pickUnusedHoleFromStrip(stripB, usedHoleIds);
+            if (!holeB || holeA.id === holeB.id) continue;
+
+            const analysis = analyzeConnection(wireAdj, fullAdj, holeA, holeB);
+            if (analysis.status !== 'via_resistor') continue;
+
+            return {
+              wires,
+              resistors,
+              holeA,
+              holeB,
+              status: 'via_resistor',
+              analysis,
+              explanation: buildPositiveExplanation(holeA, holeB, analysis),
+            };
+          } else {
+            const nearMissPairs = [];
+            for (const sA of ALL_STRIPS) {
+              const fullCompA = getConnectedComponent(fullAdj, sA);
+              for (const sInA of fullCompA) {
+                const neighbors = getDidacticNeighborStrips(sInA);
+                for (const sB of neighbors) {
+                  if (!fullCompA.has(sB)) {
+                    nearMissPairs.push([sA, sB]);
+                  }
+                }
+              }
+            }
+
+            let chosenPair = null;
+            if (nearMissPairs.length > 0 && Math.random() < 0.85) {
+              chosenPair = pickRandom(nearMissPairs);
+            } else {
+              const sA = pickRandom(ALL_STRIPS);
+              const fullCompA = getConnectedComponent(fullAdj, sA);
+              const disconnected = ALL_STRIPS.filter((s) => !fullCompA.has(s));
+              if (disconnected.length > 0) {
+                chosenPair = [sA, pickRandom(disconnected)];
+              }
+            }
+
+            if (!chosenPair) continue;
+            const [stripA, stripB] = chosenPair;
+            const holeA = pickUnusedHoleFromStrip(stripA, usedHoleIds);
+            if (!holeA) continue;
+            usedHoleIds.add(holeA.id);
+            const holeB = pickUnusedHoleFromStrip(stripB, usedHoleIds);
+            if (!holeB || holeA.id === holeB.id) continue;
+
+            const analysis = analyzeConnection(wireAdj, fullAdj, holeA, holeB);
+            if (analysis.status !== 'isolated') continue;
+
+            return {
+              wires,
+              resistors,
+              holeA,
+              holeB,
+              status: 'isolated',
+              analysis,
+              explanation: buildPositiveExplanation(holeA, holeB, analysis),
+            };
+          }
+        }
+
+        // Fallback deterministico garantito per tutti e 3 gli stati
+        const wFrom = HOLE_MAP.get('T_3_c');
+        const wTo = HOLE_MAP.get('T_6_c');
+        const rFrom = HOLE_MAP.get('T_6_e');
+        const rTo = HOLE_MAP.get('T_6_f');
+        const wires = [{ from: wFrom, to: wTo }];
+        const resistors = [{ from: rFrom, to: rTo, spec: RESISTOR_SPECS[0], id: 'R1' }];
+        const wireAdj = buildWireGraph(wires);
+        const fullAdj = buildFullGraph(wires, resistors);
+
+        const hA = HOLE_MAP.get('T_3_b');
+        let hB = HOLE_MAP.get('T_6_a');
+        if (wantStatus === 'via_resistor') hB = HOLE_MAP.get('T_6_h');
+        if (wantStatus === 'isolated') hB = HOLE_MAP.get('T_3_h');
+
+        const analysis = analyzeConnection(wireAdj, fullAdj, hA, hB);
+        return {
+          wires,
+          resistors,
+          holeA: hA,
+          holeB: hB,
+          status: analysis.status,
+          analysis,
+          explanation: buildPositiveExplanation(hA, hB, analysis),
+        };
+      }
+
+      // =========================================================================
+      // 5. SPIEGAZIONI DIDATTICHE E MESSAGGI GENTILI IN CASO DI SVISTA
+      // =========================================================================
+      function formatPathChain(analysis) {
+        const steps = [getStripDisplayName(analysis.strips[0])];
+        for (let i = 0; i < analysis.edges.length; i++) {
+          const edge = analysis.edges[i];
+          const comp = edge.component;
+          if (edge.kind === 'wire') {
+            steps.push(`filo blu (${comp.from.shortLabel} ↔ ${comp.to.shortLabel})`);
+          } else {
+            steps.push(
+              `resistenza ${comp.spec.label} (${comp.from.shortLabel} ↔ ${comp.to.shortLabel})`
+            );
+          }
+          steps.push(getStripDisplayName(analysis.strips[i + 1]));
+        }
+        return steps.join(' → ');
+      }
+
+      function describeIsolationReason(holeA, holeB) {
+        if (
+          holeA.type === 'terminal' &&
+          holeB.type === 'terminal' &&
+          holeA.row === holeB.row &&
+          holeA.side !== holeB.side
+        ) {
+          return `il solco centrale separa la metà a–e dalla metà f–j nella riga ${holeA.row}, e nessun filo blu o resistenza fa da ponte tra le due reti`;
+        }
+        if (holeA.type === 'rail' && holeB.type === 'rail') {
+          return `${getStripDisplayName(holeA.stripId)} e ${getStripDisplayName(holeB.stripId)} sono binari indipendenti e nessun componente li mette in contatto`;
+        }
+        if (
+          holeA.type === 'terminal' &&
+          holeB.type === 'terminal' &&
+          holeA.side === holeB.side &&
+          Math.abs(holeA.row - holeB.row) === 1
+        ) {
+          return `le piste interne sono orizzontali (non verticali), quindi la riga ${holeA.row} e la riga ${holeB.row} sono separate e non unite da collegamenti`;
+        }
+        return `la rete di A (${getStripDisplayName(holeA.stripId)}) e quella di B (${getStripDisplayName(holeB.stripId)}) appartengono a due circuiti indipendenti`;
+      }
+
+      function buildPositiveExplanation(holeA, holeB, analysis) {
+        if (analysis.status === 'same_node') {
+          if (analysis.wires.length === 0) {
+            return `Esatto! Entrambi i punti si trovano su ${holeA.stripDesc}, quindi condividono già lo stesso nodo tramite la pista interna.`;
+          }
+          return `Ben visto! Esiste continuità diretta (stesso nodo) lungo il percorso: ${formatPathChain(analysis)}.`;
+        }
+        if (analysis.status === 'via_resistor') {
+          const count = analysis.resistors.length;
+          const resText = count === 1 ? 'una resistenza' : `${count} resistenze`;
+          return `Ottima osservazione! C'è un percorso chiuso che attraversa ${resText}, quindi A e B si trovano su nodi diversi: ${formatPathChain(analysis)}.`;
+        }
+        return `Perfetto! È un circuito aperto: ${describeIsolationReason(holeA, holeB)}.`;
+      }
+
+      function buildGentleMistakeFeedback(userChoice, q) {
+        const { holeA, holeB, status, analysis } = q;
+
+        if (userChoice === 'same_node' && status === 'via_resistor') {
+          return {
+            title: 'Quasi! Il percorso c’è, ma passa da una resistenza',
+            explanation: `Hai individuato correttamente il collegamento tra A e B, ma lungo la strada si incontra una resistenza (${formatPathChain(analysis)}). A differenza di un filo blu, la resistenza separa due nodi diversi: qui la risposta esatta è «Tramite resistenza».`,
+          };
+        }
+
+        if (userChoice === 'same_node' && status === 'isolated') {
+          return {
+            title: 'Un dettaglio da osservare: A e B sono isolati',
+            explanation: `Sulla breadboard è facile farsi ingannare a colpo d'occhio: qui ${describeIsolationReason(holeA, holeB)}. Guarda le due reti evidenziate con colori diversi per verificare che non si toccano.`,
+          };
+        }
+
+        if (userChoice === 'via_resistor' && status === 'same_node') {
+          const directDesc =
+            analysis.wires.length === 0
+              ? `entrambi i punti si trovano direttamente su ${holeA.stripDesc}`
+              : `esiste una strada diretta fatta solo di piste e fili blu: ${formatPathChain(analysis)}`;
+          return {
+            title: 'Piccola svista: qui c’è una strada diretta (stesso nodo)',
+            explanation: `Anche se sulla breadboard è presente una resistenza, non serve attraversarla: ${directDesc}. Quando c'è continuità senza componenti, A e B condividono lo stesso nodo.`,
+          };
+        }
+
+        if (userChoice === 'via_resistor' && status === 'isolated') {
+          return {
+            title: 'Ci sei andato vicino, ma il circuito resta aperto',
+            explanation: `La resistenza sulla breadboard non riesce a collegare la rete di A con quella di B: ${describeIsolationReason(holeA, holeB)}. Dai un'occhiata ai fori in cui sono inseriti i reofori della resistenza.`,
+          };
+        }
+
+        if (userChoice === 'isolated' && status === 'same_node') {
+          const pathText =
+            analysis.wires.length === 0
+              ? `entrambi i fori appartengono a ${holeA.stripDesc}`
+              : `seguendo il percorso evidenziato in verde (${formatPathChain(analysis)})`;
+          return {
+            title: 'C’era un passaggio nascosto: sono sullo stesso nodo!',
+            explanation: `Nessun problema, capita spesso con tanti fori vicini! Osserva la breadboard: ${pathText}, A e B risultano collegati direttamente senza resistenze in mezzo.`,
+          };
+        }
+
+        return {
+          title: 'Un passaggio ti è sfuggito: sono uniti tramite resistenza',
+          explanation: `Guarda il percorso evidenziato sulla breadboard: partendo da A puoi arrivare fino a B attraversando la resistenza (${formatPathChain(analysis)}). I due punti sono su nodi diversi, ma il circuito è chiuso.`,
+        };
+      }
+
+      // =========================================================================
+      // 6. EFFETTI SONORI SINTETICI (WEB AUDIO API - NESSUN FILE ESTERNO)
+      // =========================================================================
+      let audioCtx = null;
+
+      function getAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', delay = 0, volume = 0.12) {
+        if (!state.soundEnabled) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        } catch (err) {
+          // Ignora eventuali restrizioni del browser sull'audio
+        }
+      }
+
+      function playSuccessSound() {
+        playTone(523.25, 0.14, 'triangle', 0, 0.13);
+        playTone(659.25, 0.22, 'triangle', 0.09, 0.13);
+      }
+
+      function playGentleMistakeSound() {
+        playTone(349.23, 0.16, 'sine', 0, 0.08);
+        playTone(293.66, 0.24, 'sine', 0.11, 0.07);
+      }
+
+      function playLevelUpSound() {
+        playTone(523.25, 0.14, 'triangle', 0, 0.13);
+        playTone(659.25, 0.14, 'triangle', 0.1, 0.13);
+        playTone(783.99, 0.16, 'triangle', 0.2, 0.13);
+        playTone(1046.5, 0.3, 'triangle', 0.31, 0.14);
+      }
+
+      // =========================================================================
+      // 7. RENDERING SVG DELLA BREADBOARD, PISTE, RESISTENZE, FILI E PIN
+      // =========================================================================
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function renderStaticBreadboard() {
+        const layer = document.getElementById('layer-board');
+        layer.innerHTML = '';
+
+        // Corpo plastico esterno della breadboard
+        layer.appendChild(
+          createSvgEl('rect', {
+            x: 10,
+            y: 10,
+            width: 520,
+            height: 460,
+            rx: 14,
+            fill: '#e3e3e3',
+            stroke: '#c8c8c8',
+            'stroke-width': 2,
+          })
+        );
+
+        // Solco centrale tra e ed f
+        layer.appendChild(
+          createSvgEl('rect', {
+            x: 260,
+            y: 11,
+            width: 20,
+            height: 458,
+            fill: '#d1d1d1',
+          })
+        );
+        layer.appendChild(
+          createSvgEl('line', {
+            x1: 260,
+            y1: 11,
+            x2: 260,
+            y2: 469,
+            stroke: '#c2c2c2',
+            'stroke-width': 1,
+          })
+        );
+        layer.appendChild(
+          createSvgEl('line', {
+            x1: 280,
+            y1: 11,
+            x2: 280,
+            y2: 469,
+            stroke: '#ededed',
+            'stroke-width': 1,
+          })
+        );
+
+        // Linee divisorie tra binari di alimentazione e zona centrale
+        for (const xDiv of [96, 444]) {
+          layer.appendChild(
+            createSvgEl('line', {
+              x1: xDiv,
+              y1: 12,
+              x2: xDiv,
+              y2: 468,
+              stroke: '#cccccc',
+              'stroke-width': 1.5,
+            })
+          );
+          layer.appendChild(
+            createSvgEl('line', {
+              x1: xDiv + 1.5,
+              y1: 12,
+              x2: xDiv + 1.5,
+              y2: 468,
+              stroke: '#efefef',
+              'stroke-width': 1,
+            })
+          );
+        }
+
+        // Linee verticali rossa (+) e nera (−) su entrambi i lati
+        const railLines = [
+          { x: 21, color: '#b91c1c' },
+          { x: 83, color: '#1f2937' },
+          { x: 457, color: '#b91c1c' },
+          { x: 519, color: '#1f2937' },
+        ];
+        railLines.forEach((line) => {
+          layer.appendChild(
+            createSvgEl('line', {
+              x1: line.x,
+              y1: 72,
+              x2: line.x,
+              y2: 446,
+              stroke: line.color,
+              'stroke-width': 2.6,
+              'stroke-linecap': 'round',
+            })
+          );
+        });
+
+        // Simboli + e − in alto sui binari
+        const railSymbols = [
+          { x: LEFT_RAIL_X['+'], text: '+', color: '#b91c1c', size: 22 },
+          { x: LEFT_RAIL_X['-'], text: '−', color: '#1f2937', size: 22 },
+          { x: RIGHT_RAIL_X['+'], text: '+', color: '#b91c1c', size: 22 },
+          { x: RIGHT_RAIL_X['-'], text: '−', color: '#1f2937', size: 22 },
+        ];
+        railSymbols.forEach((sym) => {
+          const t = createSvgEl('text', {
+            x: sym.x,
+            y: 52,
+            'text-anchor': 'middle',
+            fill: sym.color,
+            'font-size': sym.size,
+            'font-weight': '600',
+            'font-family': 'Inter, sans-serif',
+          });
+          t.textContent = sym.text;
+          layer.appendChild(t);
+        });
+
+        // Lettere delle colonne (a..e, f..j)
+        [...LEFT_COLS, ...RIGHT_COLS].forEach((col) => {
+          const t = createSvgEl('text', {
+            x: COL_X[col],
+            y: 54,
+            'text-anchor': 'middle',
+            fill: '#334155',
+            'font-size': 17,
+            'font-weight': '500',
+            'font-family': 'Inter, sans-serif',
+          });
+          t.textContent = col;
+          layer.appendChild(t);
+        });
+
+        // Numeri di riga (1..10) a sinistra e a destra
+        for (let row = 1; row <= NUM_ROWS; row++) {
+          const y = ROW_START_Y + (row - 1) * ROW_STEP_Y;
+          for (const xNum of [115, 425]) {
+            const t = createSvgEl('text', {
+              x: xNum,
+              y: y + 5,
+              'text-anchor': 'middle',
+              fill: '#334155',
+              'font-size': 14,
+              'font-weight': '500',
+              'font-family': 'Inter, sans-serif',
+            });
+            t.textContent = String(row);
+            layer.appendChild(t);
+          }
+        }
+
+        // Tutti i 140 fori con smussatura realistica
+        ALL_HOLES.forEach((hole) => {
+          layer.appendChild(
+            createSvgEl('circle', {
+              cx: hole.x,
+              cy: hole.y,
+              r: 7.5,
+              fill: '#cfcfcf',
+              stroke: '#f0f0f0',
+              'stroke-width': 0.9,
+            })
+          );
+          layer.appendChild(
+            createSvgEl('circle', {
+              cx: hole.x,
+              cy: hole.y,
+              r: 4.1,
+              fill: '#2b2b2b',
+            })
+          );
+        });
+      }
+
+      function drawStripHighlight(stripId, color, opacity = 0.45, width = 12) {
+        const layer = document.getElementById('layer-traces');
+        const holes = STRIP_TO_HOLES.get(stripId);
+        if (!holes || holes.length === 0) return;
+
+        const first = holes[0];
+        const last = holes[holes.length - 1];
+
+        layer.appendChild(
+          createSvgEl('line', {
+            x1: first.x,
+            y1: first.y,
+            x2: last.x,
+            y2: last.y,
+            stroke: color,
+            'stroke-width': width,
+            'stroke-linecap': 'round',
+            opacity,
+          })
+        );
+      }
+
+      function renderInternalTraces(question) {
+        const layer = document.getElementById('layer-traces');
+        layer.innerHTML = '';
+
+        if (!state.answered || !question || !appSettings.showXrayTraces) return;
+
+        if (question.status === 'same_node') {
+          question.analysis.strips.forEach((stripId) => {
+            drawStripHighlight(stripId, '#10b981', 0.45, 13);
+          });
+        } else if (question.status === 'via_resistor') {
+          question.analysis.strips.forEach((stripId) => {
+            drawStripHighlight(stripId, '#f59e0b', 0.42, 13);
+          });
+        } else {
+          question.analysis.compA.forEach((stripId) => {
+            drawStripHighlight(stripId, '#f59e0b', 0.34, 12);
+          });
+          question.analysis.compB.forEach((stripId) => {
+            drawStripHighlight(stripId, '#c026d3', 0.34, 12);
+          });
+        }
+      }
+
+      function renderResistors(resistors, question) {
+        const layer = document.getElementById('layer-resistors');
+        layer.innerHTML = '';
+
+        const activeResistors =
+          state.answered && question && question.status === 'via_resistor'
+            ? new Set(question.analysis.resistors)
+            : new Set();
+
+        resistors.forEach((resistor) => {
+          const { from, to, spec } = resistor;
+          const dx = to.x - from.x;
+          const dy = to.y - from.y;
+          const mx = (from.x + to.x) / 2;
+          const my = (from.y + to.y) / 2;
+          const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+          const isHighlighted = activeResistors.has(resistor);
+
+          const group = createSvgEl('g', { class: 'jumper-shadow' });
+
+          const titleEl = createSvgEl('title');
+          titleEl.textContent = `Resistenza ${spec.label} (${from.shortLabel} ↔ ${to.shortLabel})`;
+          group.appendChild(titleEl);
+
+          if (isHighlighted) {
+            group.appendChild(
+              createSvgEl('line', {
+                x1: from.x,
+                y1: from.y,
+                x2: to.x,
+                y2: to.y,
+                stroke: '#f59e0b',
+                'stroke-width': 14,
+                'stroke-linecap': 'round',
+                opacity: 0.38,
+              })
+            );
+          }
+
+          group.appendChild(
+            createSvgEl('line', {
+              x1: from.x,
+              y1: from.y,
+              x2: to.x,
+              y2: to.y,
+              stroke: '#475569',
+              'stroke-width': 4.4,
+              'stroke-linecap': 'round',
+            })
+          );
+          group.appendChild(
+            createSvgEl('line', {
+              x1: from.x,
+              y1: from.y,
+              x2: to.x,
+              y2: to.y,
+              stroke: '#cbd5e1',
+              'stroke-width': 2.2,
+              'stroke-linecap': 'round',
+            })
+          );
+
+          [from, to].forEach((pt) => {
+            group.appendChild(
+              createSvgEl('circle', {
+                cx: pt.x,
+                cy: pt.y,
+                r: 3.6,
+                fill: '#64748b',
+                stroke: '#1e293b',
+                'stroke-width': 1,
+              })
+            );
+          });
+
+          const bodyGroup = createSvgEl('g', {
+            transform: `translate(${mx}, ${my}) rotate(${angle})`,
+          });
+
+          const bodyWidth = 34;
+          const bodyHeight = 13;
+
+          if (isHighlighted) {
+            bodyGroup.appendChild(
+              createSvgEl('rect', {
+                x: -bodyWidth / 2 - 3,
+                y: -bodyHeight / 2 - 3,
+                width: bodyWidth + 6,
+                height: bodyHeight + 6,
+                rx: 6,
+                fill: 'none',
+                stroke: '#f59e0b',
+                'stroke-width': 2.5,
+              })
+            );
+          }
+
+          bodyGroup.appendChild(
+            createSvgEl('rect', {
+              x: -bodyWidth / 2,
+              y: -bodyHeight / 2,
+              width: bodyWidth,
+              height: bodyHeight,
+              rx: 4.5,
+              fill: '#e6c18a',
+              stroke: '#9a6f39',
+              'stroke-width': 1.2,
+            })
+          );
+
+          const bandOffsets = [-11, -5, 1, 9];
+          spec.bands.forEach((color, idx) => {
+            bodyGroup.appendChild(
+              createSvgEl('rect', {
+                x: bandOffsets[idx],
+                y: -bodyHeight / 2 + 0.8,
+                width: 3.1,
+                height: bodyHeight - 1.6,
+                fill: color,
+              })
+            );
+          });
+
+          bodyGroup.appendChild(
+            createSvgEl('line', {
+              x1: -bodyWidth / 2 + 3,
+              y1: -bodyHeight / 2 + 2.5,
+              x2: bodyWidth / 2 - 3,
+              y2: -bodyHeight / 2 + 2.5,
+              stroke: '#ffffff',
+              'stroke-width': 1.4,
+              'stroke-linecap': 'round',
+              opacity: 0.45,
+            })
+          );
+
+          group.appendChild(bodyGroup);
+          layer.appendChild(group);
+        });
+      }
+
+      function renderWires(wires, question) {
+        const layer = document.getElementById('layer-wires');
+        layer.innerHTML = '';
+
+        const activeWires =
+          state.answered && question && question.analysis && question.analysis.wires
+            ? new Set(question.analysis.wires)
+            : new Set();
+
+        wires.forEach((wire, idx) => {
+          const { from, to } = wire;
+          const dx = to.x - from.x;
+          const dy = to.y - from.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const mx = (from.x + to.x) / 2;
+          const my = (from.y + to.y) / 2;
+
+          const dir = idx % 2 === 0 ? 1 : -1;
+          const bend = Math.min(34, Math.max(12, dist * 0.16)) * dir;
+          const nx = (-dy / dist) * bend;
+          const ny = (dx / dist) * bend;
+          const cx = mx + nx;
+          const cy = my + ny;
+
+          const pathD = `M ${from.x} ${from.y} Q ${cx} ${cy} ${to.x} ${to.y}`;
+          const group = createSvgEl('g', { class: 'jumper-shadow' });
+
+          const titleEl = createSvgEl('title');
+          titleEl.textContent = `Filo blu (${from.shortLabel} ↔ ${to.shortLabel})`;
+          group.appendChild(titleEl);
+
+          if (activeWires.has(wire)) {
+            const glowColor = question.status === 'same_node' ? '#10b981' : '#f59e0b';
+            group.appendChild(
+              createSvgEl('path', {
+                d: pathD,
+                fill: 'none',
+                stroke: glowColor,
+                'stroke-width': 11,
+                'stroke-linecap': 'round',
+                opacity: 0.45,
+              })
+            );
+          }
+
+          group.appendChild(
+            createSvgEl('path', {
+              d: pathD,
+              fill: 'none',
+              stroke: '#1d4ed8',
+              'stroke-width': 6.4,
+              'stroke-linecap': 'round',
+            })
+          );
+
+          group.appendChild(
+            createSvgEl('path', {
+              d: pathD,
+              fill: 'none',
+              stroke: '#2563eb',
+              'stroke-width': 4.4,
+              'stroke-linecap': 'round',
+            })
+          );
+
+          group.appendChild(
+            createSvgEl('path', {
+              d: pathD,
+              fill: 'none',
+              stroke: '#93c5fd',
+              'stroke-width': 1.3,
+              'stroke-linecap': 'round',
+              opacity: 0.7,
+            })
+          );
+
+          [from, to].forEach((pt) => {
+            group.appendChild(
+              createSvgEl('circle', {
+                cx: pt.x,
+                cy: pt.y,
+                r: 4.5,
+                fill: '#1e3a8a',
+                stroke: '#eff6ff',
+                'stroke-width': 1.1,
+              })
+            );
+          });
+
+          layer.appendChild(group);
+        });
+      }
+
+      function renderTargets(holeA, holeB) {
+        const layer = document.getElementById('layer-targets');
+        layer.innerHTML = '';
+
+        function drawTargetMarker(hole, letter, fill, pulseFill) {
+          const g = createSvgEl('g');
+
+          g.appendChild(
+            createSvgEl('circle', {
+              cx: hole.x,
+              cy: hole.y,
+              r: 13,
+              fill: pulseFill,
+              class: 'target-pulse',
+            })
+          );
+
+          g.appendChild(
+            createSvgEl('circle', {
+              cx: hole.x,
+              cy: hole.y,
+              r: 10.5,
+              fill,
+              stroke: '#ffffff',
+              'stroke-width': 2.2,
+              class: 'jumper-shadow',
+            })
+          );
+
+          const label = createSvgEl('text', {
+            x: hole.x,
+            y: hole.y + 4,
+            'text-anchor': 'middle',
+            fill: '#ffffff',
+            'font-size': 12,
+            'font-weight': '800',
+            'font-family': 'Inter, sans-serif',
+          });
+          label.textContent = letter;
+          g.appendChild(label);
+
+          layer.appendChild(g);
+        }
+
+        drawTargetMarker(holeA, 'A', '#d97706', 'rgba(245, 158, 11, 0.45)');
+        drawTargetMarker(holeB, 'B', '#c026d3', 'rgba(192, 38, 211, 0.45)');
+      }
+
+      // =========================================================================
+      // 8. STATO DELL'APPLICAZIONE E IMPOSTAZIONI DOPPIE
+      // =========================================================================
+      const state = {
+        currentLevelIdx: 0,
+        unlockedLevelIdx: 0,
+        completedLevels: [false, false, false],
+        levelStats: [null, null, null],
+        finalCertCode: null,
+        levelStartTime: Date.now(),
+        questions: [],
+        questionIdx: 0,
+        questionResults: [],
+        correctCount: 0,
+        mistakes: 0,
+        answered: false,
+        lastUserAnswer: null,
+        soundEnabled: true,
+      };
+
+      let currentEventCallback = null;
+      let currentCertificateState = null;
+
+      // =========================================================================
+      // 8B. IMPOSTAZIONI DOPPIE: SUITE COMUNE + SPECIFICHE DI QUESTA APP
+      // =========================================================================
+      const SUITE_SETTINGS_KEY = 'circuit_suite_common_settings_v1';
+      const APP_SETTINGS_KEY = 'circuit_suite_app_breadboard_v1';
+
+      const DEFAULT_SUITE_SETTINGS = {
+        studentName: '',
+        soundEnabled: true,
+        fontScale: 'normal',
+        highContrast: false,
+        reducedMotion: false,
+        showShortcuts: true,
+      };
+
+      const DEFAULT_APP_SETTINGS = {
+        showXrayTraces: true,
+        showCoordinates: true,
+        showComponentCount: true,
+        showBoardHint: true,
+        maxMistakes: 3,
+      };
+
+      let suiteSettings = { ...DEFAULT_SUITE_SETTINGS };
+      let appSettings = { ...DEFAULT_APP_SETTINGS };
+      let settingsToastTimer = null;
+
+      function loadSettings() {
+        try {
+          const rawSuite = window.localStorage.getItem(SUITE_SETTINGS_KEY);
+          if (rawSuite) {
+            suiteSettings = { ...DEFAULT_SUITE_SETTINGS, ...JSON.parse(rawSuite) };
+          }
+        } catch (err) {
+          suiteSettings = { ...DEFAULT_SUITE_SETTINGS };
+        }
+
+        try {
+          const rawApp = window.localStorage.getItem(APP_SETTINGS_KEY);
+          if (rawApp) {
+            appSettings = { ...DEFAULT_APP_SETTINGS, ...JSON.parse(rawApp) };
+          }
+        } catch (err) {
+          appSettings = { ...DEFAULT_APP_SETTINGS };
+        }
+      }
+
+      function saveSettings(showToast = true) {
+        try {
+          window.localStorage.setItem(SUITE_SETTINGS_KEY, JSON.stringify(suiteSettings));
+          window.localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(appSettings));
+        } catch (err) {
+          // Ignora eventuali restrizioni di storage del browser
+        }
+
+        if (showToast) {
+          const toast = document.getElementById('settings-saved-toast');
+          if (toast) {
+            toast.classList.remove('opacity-0');
+            clearTimeout(settingsToastTimer);
+            settingsToastTimer = setTimeout(() => {
+              toast.classList.add('opacity-0');
+            }, 1400);
+          }
+        }
+      }
+
+      function syncSettingsUI() {
+        document.getElementById('set-suite-student').value = suiteSettings.studentName || '';
+        document.getElementById('set-suite-sound').checked = !!suiteSettings.soundEnabled;
+        document.getElementById('set-suite-font').value = suiteSettings.fontScale || 'normal';
+        document.getElementById('set-suite-contrast').checked = !!suiteSettings.highContrast;
+        document.getElementById('set-suite-motion').checked = !!suiteSettings.reducedMotion;
+        document.getElementById('set-suite-shortcuts').checked = !!suiteSettings.showShortcuts;
+
+        document.getElementById('set-app-xray').checked = !!appSettings.showXrayTraces;
+        document.getElementById('set-app-coords').checked = !!appSettings.showCoordinates;
+        document.getElementById('set-app-count').checked = !!appSettings.showComponentCount;
+        document.getElementById('set-app-hint').checked = !!appSettings.showBoardHint;
+        document.getElementById('set-app-mistakes').value = String(appSettings.maxMistakes || 3);
+      }
+
+      function applySettings() {
+        const root = document.documentElement;
+
+        state.soundEnabled = !!suiteSettings.soundEnabled;
+        root.classList.toggle('suite-font-large', suiteSettings.fontScale === 'large');
+        root.classList.toggle('suite-high-contrast', !!suiteSettings.highContrast);
+        root.classList.toggle('suite-reduced-motion', !!suiteSettings.reducedMotion);
+        root.classList.toggle('suite-hide-shortcuts', !suiteSettings.showShortcuts);
+
+        root.classList.toggle('app-hide-coords', !appSettings.showCoordinates);
+        root.classList.toggle('app-hide-comp-count', !appSettings.showComponentCount);
+        root.classList.toggle('app-hide-hint', !appSettings.showBoardHint);
+
+        const parsedMistakes = Number(appSettings.maxMistakes) || 3;
+        LEVELS.forEach((lvl) => {
+          lvl.maxMistakes = parsedMistakes;
+        });
+
+        renderSoundButton();
+        syncSettingsUI();
+
+        if (state.questions.length > 0) {
+          renderCurrentQuestion();
+        }
+      }
+
+      function resetAllSettings() {
+        suiteSettings = { ...DEFAULT_SUITE_SETTINGS };
+        appSettings = { ...DEFAULT_APP_SETTINGS };
+        applySettings();
+        saveSettings(true);
+      }
+
+      function toggleSettingsModal(show) {
+        const modal = document.getElementById('modal-settings');
+        if (show) {
+          syncSettingsUI();
+          modal.classList.remove('hidden');
+        } else {
+          modal.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 9. INTERFACCIA, FLUSSO DI GIOCO E MODALI
+      // =========================================================================
+      function renderSoundButton() {
+        const iconWrap = document.getElementById('sound-icon');
+        const label = document.getElementById('sound-label');
+        if (!iconWrap || !label) return;
+
+        if (state.soundEnabled) {
+          iconWrap.innerHTML = `
+            <svg class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+            </svg>`;
+          label.textContent = 'Audio';
+        } else {
+          iconWrap.innerHTML = `
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+            </svg>`;
+          label.textContent = 'Muto';
+        }
+      }
+
+      function renderSidebar() {
+        const level = LEVELS[state.currentLevelIdx];
+
+        document.getElementById('badge-level').textContent = level.name;
+        document.getElementById('label-question-counter').textContent =
+          `${state.questionIdx + 1} / ${level.totalQuestions}`;
+        document.getElementById('label-level-desc').textContent = level.desc;
+        document.getElementById('score-level').textContent =
+          `${state.correctCount} / ${level.totalQuestions}`;
+
+        // Griglia 5x4 di avanzamento domande
+        const dotsWrap = document.getElementById('progress-dots');
+        dotsWrap.innerHTML = '';
+        for (let i = 0; i < level.totalQuestions; i++) {
+          const result = state.questionResults[i];
+          const isCurrent = i === state.questionIdx;
+          const dot = document.createElement('div');
+          dot.textContent = String(i + 1);
+
+          let cls =
+            'h-7 rounded-lg text-[11px] font-mono font-bold flex items-center justify-center transition ';
+          if (result === 'correct') {
+            cls += 'bg-emerald-500 text-white shadow-sm';
+          } else if (result === 'wrong') {
+            cls += 'bg-indigo-100 text-indigo-800 border border-indigo-300';
+          } else if (isCurrent) {
+            cls += 'bg-blue-600 text-white ring-2 ring-blue-300 shadow-sm';
+          } else {
+            cls += 'bg-slate-100 text-slate-400 border border-slate-200/80';
+          }
+          if (isCurrent && result) {
+            cls += ' ring-2 ring-slate-900/30';
+          }
+          dot.className = cls;
+          dotsWrap.appendChild(dot);
+        }
+
+        // Indicatori tentativi residui (palette calma blu/indaco, senza rosso)
+        const livesWrap = document.getElementById('lives-icons');
+        livesWrap.innerHTML = '';
+        const remaining = Math.max(0, level.maxMistakes - state.mistakes);
+        for (let i = 0; i < level.maxMistakes; i++) {
+          const active = i < remaining;
+          const badge = document.createElement('span');
+          badge.className = active
+            ? 'w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center shadow-sm'
+            : 'w-5 h-5 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center';
+          badge.innerHTML = active
+            ? '<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5"/></svg>'
+            : '<svg class="w-3 h-3" fill="none" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="4.5"/></svg>';
+          livesWrap.appendChild(badge);
+        }
+
+        const svisteLabel = state.mistakes === 1 ? 'svista' : 'sviste';
+        document.getElementById('label-mistakes-hint').textContent =
+          `${state.mistakes} ${svisteLabel} su ${level.maxMistakes} nel livello`;
+
+        // Navigazione tra i 3 livelli
+        const navWrap = document.getElementById('levels-nav');
+        navWrap.innerHTML = '';
+        LEVELS.forEach((lvl, idx) => {
+          const isCurrent = idx === state.currentLevelIdx;
+          const isCompleted = state.completedLevels[idx];
+          const isUnlocked = idx <= state.unlockedLevelIdx || isCompleted;
+
+          const row = document.createElement('div');
+          let rowCls =
+            'w-full px-3 py-2 rounded-xl border transition flex items-center justify-between gap-2 ';
+          if (isCurrent) {
+            rowCls += 'bg-blue-50 border-blue-300 text-blue-900 shadow-sm';
+          } else if (isUnlocked) {
+            rowCls += 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50';
+          } else {
+            rowCls += 'bg-slate-50 border-slate-200/70 text-slate-400';
+          }
+          row.className = rowCls;
+
+          const mainBtn = document.createElement('button');
+          mainBtn.type = 'button';
+          mainBtn.disabled = !isUnlocked;
+          mainBtn.className =
+            'min-w-0 flex-1 text-left ' +
+            (isUnlocked ? 'cursor-pointer' : 'cursor-not-allowed');
+          mainBtn.innerHTML = `
+            <div class="text-xs font-extrabold truncate">${lvl.shortName}</div>
+            <div class="text-[11px] opacity-80 truncate">${lvl.desc}</div>
+          `;
+          if (isUnlocked && !isCurrent) {
+            mainBtn.addEventListener('click', () => startLevel(idx));
+          }
+          row.appendChild(mainBtn);
+
+          if (isCompleted) {
+            const certBtn = document.createElement('button');
+            certBtn.type = 'button';
+            certBtn.title = `Apri attestato ${lvl.name}`;
+            certBtn.className =
+              'shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200 transition cursor-pointer';
+            certBtn.innerHTML = `
+              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Attestato</span>
+            `;
+            certBtn.addEventListener('click', () => {
+              openCertificateModal({
+                type: 'level',
+                levelIdx: idx,
+                showSwitcher: false,
+                continueLabel: 'Torna alla breadboard',
+                onContinue: () => closeCertificateModal(),
+              });
+            });
+            row.appendChild(certBtn);
+          } else {
+            const statusSpan = document.createElement('span');
+            if (isCurrent) {
+              statusSpan.className =
+                'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white';
+              statusSpan.textContent = 'Attivo';
+            } else if (isUnlocked) {
+              statusSpan.className =
+                'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+              statusSpan.textContent = 'Pronto';
+            } else {
+              statusSpan.className =
+                'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400';
+              statusSpan.textContent = 'Bloccato';
+            }
+            row.appendChild(statusSpan);
+          }
+
+          navWrap.appendChild(row);
+        });
+
+        const finalCertBtn = document.getElementById('btn-open-final-cert');
+        const allDone = state.completedLevels.every(Boolean);
+        finalCertBtn.classList.toggle('hidden', !allDone);
+      }
+
+      function setAnswerButtonsState(disabled, selectedChoice = null) {
+        const mapping = [
+          { id: 'btn-same-node', choice: 'same_node' },
+          { id: 'btn-via-resistor', choice: 'via_resistor' },
+          { id: 'btn-isolated', choice: 'isolated' },
+        ];
+
+        mapping.forEach(({ id, choice }) => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.disabled = disabled;
+          btn.classList.remove(
+            'opacity-50',
+            'cursor-not-allowed',
+            'ring-2',
+            'ring-slate-900',
+            'ring-offset-2'
+          );
+          if (disabled) {
+            btn.classList.add('cursor-not-allowed');
+            if (selectedChoice === choice) {
+              btn.classList.add('ring-2', 'ring-slate-900', 'ring-offset-2');
+            } else {
+              btn.classList.add('opacity-50');
+            }
+          }
+        });
+      }
+
+      function setExplanationExpanded(expanded) {
+        const toggleBtn = document.getElementById('btn-toggle-explanation');
+        const wrap = document.getElementById('feedback-explanation-wrap');
+        const label = document.getElementById('feedback-toggle-label');
+        const chevron = document.getElementById('feedback-toggle-chevron');
+        if (!toggleBtn || !wrap || !label || !chevron) return;
+
+        toggleBtn.setAttribute('aria-expanded', String(expanded));
+        wrap.classList.toggle('hidden', !expanded);
+        label.textContent = expanded ? 'Nascondi spiegazione' : 'Mostra spiegazione';
+        chevron.classList.toggle('rotate-180', expanded);
+      }
+
+      function renderCurrentQuestion() {
+        const q = state.questions[state.questionIdx];
+        if (!q) return;
+
+        const wCount = q.wires.length;
+        const rCount = q.resistors.length;
+        const wLabel = wCount === 1 ? '1 filo blu' : `${wCount} fili blu`;
+        const rLabel = rCount === 1 ? '1 resistenza' : `${rCount} resistenze`;
+        document.getElementById('badge-wires-count').textContent = `${wLabel} · ${rLabel}`;
+
+        document.getElementById('coord-a').textContent = q.holeA.label;
+        document.getElementById('coord-b').textContent = q.holeB.label;
+
+        renderInternalTraces(q);
+        renderResistors(q.resistors, q);
+        renderWires(q.wires, q);
+        renderTargets(q.holeA, q.holeB);
+
+        if (!state.answered) {
+          setAnswerButtonsState(false, null);
+          document.getElementById('feedback-box').classList.add('hidden');
+          setExplanationExpanded(false);
+        } else {
+          setAnswerButtonsState(true, state.lastUserAnswer);
+        }
+
+        renderSidebar();
+      }
+
+      function startLevel(levelIdx) {
+        hideEventModal();
+        closeCertificateModal();
+        state.currentLevelIdx = levelIdx;
+        const level = LEVELS[levelIdx];
+        state.questions = generateLevelQuestions(level);
+        state.questionIdx = 0;
+        state.questionResults = new Array(level.totalQuestions).fill(null);
+        state.correctCount = 0;
+        state.mistakes = 0;
+        state.levelStartTime = Date.now();
+        state.answered = false;
+        state.lastUserAnswer = null;
+
+        renderCurrentQuestion();
+      }
+
+      function handleAnswer(userChoice) {
+        if (state.answered) return;
+        const q = state.questions[state.questionIdx];
+        const level = LEVELS[state.currentLevelIdx];
+        if (!q) return;
+
+        state.answered = true;
+        state.lastUserAnswer = userChoice;
+
+        const isCorrect = userChoice === q.status;
+        if (isCorrect) {
+          state.correctCount += 1;
+          state.questionResults[state.questionIdx] = 'correct';
+          playSuccessSound();
+        } else {
+          state.mistakes += 1;
+          state.questionResults[state.questionIdx] = 'wrong';
+          playGentleMistakeSound();
+        }
+
+        renderInternalTraces(q);
+        renderResistors(q.resistors, q);
+        renderWires(q.wires, q);
+        setAnswerButtonsState(true, userChoice);
+        renderSidebar();
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const feedbackExplanationWrap = document.getElementById('feedback-explanation-wrap');
+        const feedbackToggleHint = document.getElementById('feedback-toggle-hint');
+        const btnNextLabel = document.getElementById('btn-next-label');
+
+        if (isCorrect) {
+          feedbackBox.className =
+            'pop-in rounded-xl border p-4 flex flex-col gap-3 bg-emerald-50 border-emerald-200 text-emerald-950';
+          feedbackIcon.className =
+            'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 bg-emerald-600 text-white';
+          feedbackIcon.innerHTML = `
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>`;
+          feedbackTitle.textContent = 'Risposta corretta!';
+          feedbackExplanation.textContent = q.explanation;
+          feedbackExplanationWrap.className = 'hidden pt-2.5 border-t border-emerald-200/80';
+          feedbackToggleHint.className = 'mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700';
+        } else {
+          const gentle = buildGentleMistakeFeedback(userChoice, q);
+          feedbackBox.className =
+            'pop-in rounded-xl border p-4 flex flex-col gap-3 bg-indigo-50/90 border-indigo-200 text-indigo-950';
+          feedbackIcon.className =
+            'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 bg-indigo-500 text-white';
+          feedbackIcon.innerHTML = `
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>`;
+          feedbackTitle.textContent = gentle.title;
+          feedbackExplanation.textContent = gentle.explanation;
+          feedbackExplanationWrap.className = 'hidden pt-2.5 border-t border-indigo-200/80';
+          feedbackToggleHint.className = 'mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700';
+        }
+
+        setExplanationExpanded(false);
+
+        if (!isCorrect && state.mistakes >= level.maxMistakes) {
+          btnNextLabel.textContent = 'Vedi riepilogo e riparti';
+        } else if (state.questionIdx + 1 >= level.totalQuestions) {
+          btnNextLabel.textContent = 'Completa livello e vedi attestato';
+        } else {
+          btnNextLabel.textContent = 'Prossima Domanda';
+        }
+
+        feedbackBox.classList.remove('hidden');
+      }
+
+      function nextStep() {
+        if (!state.answered) return;
+        const level = LEVELS[state.currentLevelIdx];
+
+        if (state.mistakes >= level.maxMistakes) {
+          showEventModal({
+            variant: 'gentle',
+            title: 'Facciamo un altro giro insieme!',
+            message: `Hai raggiunto ${level.maxMistakes} risposte da rivedere nel ${level.name}. È il momento ideale per ripartire con calma dalla Domanda 1 con un nuovo set di circuiti.`,
+            stats: [
+              `Livello attuale: ${level.name}`,
+              `Risposte esatte finora: ${state.correctCount} su ${state.questionIdx + 1}`,
+            ],
+            buttonLabel: `Riparti dal ${level.name}`,
+            onAction: () => startLevel(state.currentLevelIdx),
+          });
+          return;
+        }
+
+        if (state.questionIdx + 1 < level.totalQuestions) {
+          state.questionIdx += 1;
+          state.answered = false;
+          state.lastUserAnswer = null;
+          renderCurrentQuestion();
+          return;
+        }
+
+        const durationSec = Math.max(1, Math.round((Date.now() - state.levelStartTime) / 1000));
+        const completedAt = new Date();
+        state.completedLevels[state.currentLevelIdx] = true;
+        state.levelStats[state.currentLevelIdx] = {
+          levelIdx: state.currentLevelIdx,
+          correct: state.correctCount,
+          total: level.totalQuestions,
+          mistakes: state.mistakes,
+          maxMistakes: level.maxMistakes,
+          durationSec,
+          completedAt,
+          code: generateCertCode(`L${level.id}`, completedAt),
+        };
+        renderSidebar();
+        playLevelUpSound();
+
+        const isLastLevel = state.currentLevelIdx + 1 >= LEVELS.length;
+        if (!isLastLevel) {
+          const nextIdx = state.currentLevelIdx + 1;
+          state.unlockedLevelIdx = Math.max(state.unlockedLevelIdx, nextIdx);
+          renderSidebar();
+          const nextLevel = LEVELS[nextIdx];
+
+          openCertificateModal({
+            type: 'level',
+            levelIdx: state.currentLevelIdx,
+            showSwitcher: false,
+            continueLabel: `Passa al ${nextLevel.name}`,
+            continueVariant: 'emerald',
+            onContinue: () => startLevel(nextIdx),
+          });
+        } else {
+          openCertificateModal({
+            type: 'final',
+            levelIdx: state.currentLevelIdx,
+            showSwitcher: true,
+            continueLabel: 'Ricomincia dal Livello 1',
+            continueVariant: 'blue',
+            onContinue: () => startLevel(0),
+          });
+        }
+      }
+
+      // =========================================================================
+      // 9B. ATTESTATI DI FINE LIVELLO E FINE PERCORSO (ANTEPRIMA, PNG, STAMPA)
+      // =========================================================================
+      const LEVEL_COMPETENCIES = [
+        [
+          'Strisce orizzontali a–e e f–j',
+          'Isolamento del solco centrale',
+          'Binari verticali + e − indipendenti',
+          'Distinzione tra filo blu e resistenza',
+        ],
+        [
+          'Percorsi multi-tratto con 2–4 fili blu',
+          'Riconoscimento nodi equipotenziali',
+          'Circuiti chiusi tramite 1–2 resistenze',
+          'Individuazione circuiti aperti ravvicinati',
+        ],
+        [
+          'Reti articolate con 4–5 fili blu',
+          'Analisi nodi con 2–3 resistenze',
+          'Verifica rigorosa continuità vs percorso resistivo',
+          'Padronanza completa lettura breadboard',
+        ],
+      ];
+
+      const FINAL_COMPETENCIES = [
+        'Strisce orizzontali e solco centrale',
+        'Binari di alimentazione + e −',
+        'Nodi equipotenziali multi-ponticello',
+        'Percorsi chiusi tramite resistenze',
+        'Diagnosi rapida di circuiti aperti',
+        'Tutti e 3 i livelli superati (60/60 prove)',
+      ];
+
+      const CERT_THEMES = {
+        0: {
+          kicker: 'Attestato di Completamento · Livello 1',
+          tierBadge: 'Livello 1 · Base',
+          sealLabel: 'LIV 1',
+          accentHex: '#2563eb',
+          accentDarkHex: '#1e40af',
+          softBgHex: '#eff6ff',
+          borderClass: 'border-blue-300',
+          innerBorderClass: 'border-blue-200',
+          emblemClass: 'bg-gradient-to-br from-blue-600 to-blue-700',
+          kickerClass: 'text-blue-700',
+          badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+          nameBorderClass: 'border-blue-300',
+          sealClass: 'border-blue-400 bg-blue-50 text-blue-700',
+          chipClass: 'bg-blue-50 text-blue-800 border-blue-200/80',
+        },
+        1: {
+          kicker: 'Attestato di Completamento · Livello 2',
+          tierBadge: 'Livello 2 · Intermedio',
+          sealLabel: 'LIV 2',
+          accentHex: '#4f46e5',
+          accentDarkHex: '#3730a3',
+          softBgHex: '#eef2ff',
+          borderClass: 'border-indigo-300',
+          innerBorderClass: 'border-indigo-200',
+          emblemClass: 'bg-gradient-to-br from-indigo-600 to-indigo-700',
+          kickerClass: 'text-indigo-700',
+          badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+          nameBorderClass: 'border-indigo-300',
+          sealClass: 'border-indigo-400 bg-indigo-50 text-indigo-700',
+          chipClass: 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
+        },
+        2: {
+          kicker: 'Attestato di Completamento · Livello 3',
+          tierBadge: 'Livello 3 · Avanzato',
+          sealLabel: 'LIV 3',
+          accentHex: '#059669',
+          accentDarkHex: '#065f46',
+          softBgHex: '#ecfdf5',
+          borderClass: 'border-emerald-300',
+          innerBorderClass: 'border-emerald-200',
+          emblemClass: 'bg-gradient-to-br from-emerald-600 to-teal-700',
+          kickerClass: 'text-emerald-700',
+          badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          nameBorderClass: 'border-emerald-300',
+          sealClass: 'border-emerald-400 bg-emerald-50 text-emerald-700',
+          chipClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+        },
+        final: {
+          kicker: 'Attestato di Fine Percorso · Diploma Completo',
+          tierBadge: 'Percorso Completo · 3/3',
+          sealLabel: 'MASTER',
+          accentHex: '#d97706',
+          accentDarkHex: '#92400e',
+          softBgHex: '#fffbeb',
+          borderClass: 'border-amber-400',
+          innerBorderClass: 'border-amber-300',
+          emblemClass: 'bg-gradient-to-br from-amber-500 to-orange-600',
+          kickerClass: 'text-amber-700',
+          badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+          nameBorderClass: 'border-amber-400',
+          sealClass: 'border-amber-500 bg-amber-50 text-amber-700',
+          chipClass: 'bg-amber-50 text-amber-900 border-amber-200',
+        },
+      };
+
+      function formatDuration(totalSec) {
+        const secs = Math.max(0, Math.round(totalSec || 0));
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        if (m === 0) return `${s}s`;
+        return `${m}m ${String(s).padStart(2, '0')}s`;
+      }
+
+      function formatItalianDate(dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date();
+        try {
+          return new Intl.DateTimeFormat('it-IT', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          }).format(d);
+        } catch (err) {
+          return d.toLocaleDateString();
+        }
+      }
+
+      function generateCertCode(prefix, dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date();
+        const yy = String(d.getFullYear()).slice(-2);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const rnd = Math.floor(0x1000 + Math.random() * 0xefff)
+          .toString(16)
+          .toUpperCase();
+        return `BBT-${prefix}-${yy}${mm}${dd}-${rnd}`;
+      }
+
+      function buildCertificateData(type, levelIdx) {
+        const recipient =
+          (suiteSettings.studentName || '').trim() || 'Partecipante';
+
+        if (type === 'final') {
+          const allStats = LEVELS.map((lvl, idx) => {
+            const st = state.levelStats[idx];
+            return (
+              st || {
+                levelIdx: idx,
+                correct: lvl.totalQuestions,
+                total: lvl.totalQuestions,
+                mistakes: 0,
+                durationSec: 0,
+                completedAt: new Date(),
+              }
+            );
+          });
+
+          const totalCorrect = allStats.reduce((sum, s) => sum + s.correct, 0);
+          const totalQuestions = allStats.reduce((sum, s) => sum + s.total, 0);
+          const totalMistakes = allStats.reduce((sum, s) => sum + s.mistakes, 0);
+          const totalDuration = allStats.reduce((sum, s) => sum + s.durationSec, 0);
+          const accuracy = Math.round((totalCorrect / Math.max(1, totalQuestions)) * 100);
+          const latestDate = allStats[allStats.length - 1].completedAt || new Date();
+
+          if (!state.finalCertCode) {
+            state.finalCertCode = generateCertCode('FULL', latestDate);
+          }
+
+          return {
+            type: 'final',
+            theme: CERT_THEMES.final,
+            modalHeading: 'Attestato di Fine Percorso',
+            mainTitle: 'Percorso Breadboard Completato',
+            recipient,
+            description:
+              'ha completato con successo tutti e 3 i livelli di Breadboard Trainer, dimostrando padronanza nel riconoscere nodi elettrici diretti, percorsi tramite resistenza e circuiti aperti.',
+            metrics: [
+              { label: 'Punteggio Totale', value: `${totalCorrect} / ${totalQuestions}` },
+              { label: 'Precisione', value: `${accuracy}%` },
+              { label: 'Sviste Totali', value: String(totalMistakes) },
+              { label: 'Tempo Totale', value: formatDuration(totalDuration) },
+            ],
+            breakdown: allStats.map((st, idx) => ({
+              name: LEVELS[idx].name,
+              desc: LEVELS[idx].desc,
+              score: `${st.correct}/${st.total}`,
+              acc: `${Math.round((st.correct / Math.max(1, st.total)) * 100)}%`,
+              time: formatDuration(st.durationSec),
+            })),
+            competencies: FINAL_COMPETENCIES,
+            dateStr: formatItalianDate(latestDate),
+            code: state.finalCertCode,
+            fileSlug: 'attestato-fine-percorso-breadboard',
+          };
+        }
+
+        const lvl = LEVELS[levelIdx] || LEVELS[0];
+        const st = state.levelStats[levelIdx] || {
+          levelIdx,
+          correct: state.correctCount,
+          total: lvl.totalQuestions,
+          mistakes: state.mistakes,
+          durationSec: 0,
+          completedAt: new Date(),
+          code: generateCertCode(`L${lvl.id}`, new Date()),
+        };
+        const accuracy = Math.round((st.correct / Math.max(1, st.total)) * 100);
+
+        return {
+          type: 'level',
+          levelIdx,
+          theme: CERT_THEMES[levelIdx] || CERT_THEMES[0],
+          modalHeading: `Attestato · ${lvl.name}`,
+          mainTitle: `${lvl.name} Superato`,
+          recipient,
+          description: `ha completato tutte le ${st.total} prove del ${lvl.name} (${lvl.desc}), distinguendo correttamente nodi diretti, collegamenti tramite resistenza e punti isolati.`,
+          metrics: [
+            { label: 'Risposte Esatte', value: `${st.correct} / ${st.total}` },
+            { label: 'Precisione', value: `${accuracy}%` },
+            { label: 'Sviste', value: `${st.mistakes} / ${st.maxMistakes || lvl.maxMistakes}` },
+            { label: 'Tempo', value: formatDuration(st.durationSec) },
+          ],
+          breakdown: null,
+          competencies: LEVEL_COMPETENCIES[levelIdx] || LEVEL_COMPETENCIES[0],
+          dateStr: formatItalianDate(st.completedAt),
+          code: st.code,
+          fileSlug: `attestato-livello-${lvl.id}-breadboard`,
+        };
+      }
+
+      function renderCertificateView() {
+        if (!currentCertificateState) return;
+        const data = buildCertificateData(
+          currentCertificateState.activeType,
+          currentCertificateState.levelIdx
+        );
+        const theme = data.theme;
+
+        document.getElementById('cert-modal-heading').textContent = data.modalHeading;
+        document.getElementById('cert-kicker').textContent = theme.kicker;
+        document.getElementById('cert-kicker').className =
+          `text-xs font-extrabold uppercase tracking-wider mt-0.5 ${theme.kickerClass}`;
+
+        document.getElementById('cert-tier-badge').textContent = theme.tierBadge;
+        document.getElementById('cert-tier-badge').className =
+          `px-3 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider border shadow-sm shrink-0 ${theme.badgeClass}`;
+
+        document.getElementById('certificate-printable').className =
+          `cert-paper relative rounded-2xl border-2 p-3 sm:p-4 bg-white shadow-sm overflow-hidden ${theme.borderClass}`;
+        document.getElementById('cert-inner-frame').className =
+          `rounded-xl border border-dashed p-5 sm:p-7 flex flex-col gap-5 relative bg-white/85 ${theme.innerBorderClass}`;
+        document.getElementById('cert-emblem-box').className =
+          `w-11 h-11 rounded-xl text-white flex items-center justify-center shadow-sm shrink-0 ${theme.emblemClass}`;
+
+        document.getElementById('cert-main-title').textContent = data.mainTitle;
+        const recipientEl = document.getElementById('cert-recipient-name');
+        recipientEl.textContent = data.recipient;
+        recipientEl.className =
+          `text-xl sm:text-2xl font-extrabold text-slate-900 border-b-2 pb-1.5 px-6 min-w-[220px] max-w-full truncate ${theme.nameBorderClass}`;
+
+        document.getElementById('cert-description').textContent = data.description;
+
+        const metricsGrid = document.getElementById('cert-metrics-grid');
+        metricsGrid.innerHTML = data.metrics
+          .map(
+            (m) => `
+          <div class="rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 py-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${m.label}</div>
+            <div class="text-sm sm:text-base font-extrabold font-mono text-slate-900 mt-0.5">${m.value}</div>
+          </div>`
+          )
+          .join('');
+
+        const breakdownWrap = document.getElementById('cert-levels-breakdown');
+        const breakdownRows = document.getElementById('cert-levels-rows');
+        if (data.breakdown) {
+          breakdownWrap.classList.remove('hidden');
+          breakdownRows.innerHTML = data.breakdown
+            .map(
+              (b) => `
+            <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-800">${b.name}</div>
+                <div class="text-[10px] text-slate-400 truncate">${b.time}</div>
+              </div>
+              <div class="text-right font-mono shrink-0">
+                <div class="text-xs font-extrabold text-emerald-700">${b.score}</div>
+                <div class="text-[10px] text-slate-500">${b.acc}</div>
+              </div>
+            </div>`
+            )
+            .join('');
+        } else {
+          breakdownWrap.classList.add('hidden');
+        }
+
+        const compWrap = document.getElementById('cert-competencies');
+        compWrap.innerHTML = data.competencies
+          .map(
+            (c) => `
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${theme.chipClass}">
+            <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>${c}</span>
+          </span>`
+          )
+          .join('');
+
+        document.getElementById('cert-date').textContent = data.dateStr;
+        document.getElementById('cert-code').textContent = `ID: ${data.code}`;
+        document.getElementById('cert-seal').className =
+          `w-14 h-14 rounded-full border-2 border-dashed flex flex-col items-center justify-center shrink-0 ${theme.sealClass}`;
+        document.getElementById('cert-seal-label').textContent = theme.sealLabel;
+
+        const switcher = document.getElementById('cert-view-switcher');
+        if (currentCertificateState.showSwitcher) {
+          switcher.classList.remove('hidden');
+          const tabFinal = document.getElementById('btn-cert-tab-final');
+          const tabL3 = document.getElementById('btn-cert-tab-level3');
+          const isFinal = currentCertificateState.activeType === 'final';
+          tabFinal.className = isFinal
+            ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition cursor-pointer'
+            : 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer';
+          tabL3.className = !isFinal
+            ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition cursor-pointer'
+            : 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer';
+        } else {
+          switcher.classList.add('hidden');
+        }
+      }
+
+      function openCertificateModal({
+        type,
+        levelIdx = 0,
+        showSwitcher = false,
+        continueLabel = 'Continua',
+        continueVariant = 'slate',
+        onContinue = null,
+      }) {
+        currentCertificateState = {
+          activeType: type,
+          levelIdx,
+          showSwitcher,
+          onContinue,
+        };
+
+        const input = document.getElementById('cert-student-input');
+        input.value = suiteSettings.studentName || '';
+
+        const btnContinue = document.getElementById('btn-cert-continue');
+        document.getElementById('btn-cert-continue-label').textContent = continueLabel;
+        let btnColor = 'bg-slate-900 hover:bg-slate-800';
+        if (continueVariant === 'emerald') btnColor = 'bg-emerald-600 hover:bg-emerald-700';
+        if (continueVariant === 'blue') btnColor = 'bg-blue-600 hover:bg-blue-700';
+        btnContinue.className = `px-5 py-2.5 rounded-xl font-bold text-sm text-white shadow-sm transition flex items-center justify-center gap-2 cursor-pointer ${btnColor}`;
+
+        renderCertificateView();
+        document.getElementById('modal-certificate').classList.remove('hidden');
+      }
+
+      function closeCertificateModal() {
+        const modal = document.getElementById('modal-certificate');
+        if (modal) modal.classList.add('hidden');
+        currentCertificateState = null;
+      }
+
+      function drawCanvasRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawCanvasWrappedText(ctx, text, centerX, startY, maxWidth, lineHeight) {
+        const words = text.split(' ');
+        let line = '';
+        let y = startY;
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            ctx.fillText(line, centerX, y);
+            line = words[i];
+            y += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) ctx.fillText(line, centerX, y);
+        return y;
+      }
+
+      function downloadCertificatePng() {
+        if (!currentCertificateState) return;
+        const data = buildCertificateData(
+          currentCertificateState.activeType,
+          currentCertificateState.levelIdx
+        );
+        const theme = data.theme;
+
+        try {
+          const W = 1400;
+          const H = 990;
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 1;
+          for (let gx = 40; gx < W; gx += 36) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 30);
+            ctx.lineTo(gx, H - 30);
+            ctx.stroke();
+          }
+          for (let gy = 40; gy < H; gy += 36) {
+            ctx.beginPath();
+            ctx.moveTo(30, gy);
+            ctx.lineTo(W - 30, gy);
+            ctx.stroke();
+          }
+
+          drawCanvasRoundRect(ctx, 36, 36, W - 72, H - 72, 26);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.fill();
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = theme.accentHex;
+          ctx.stroke();
+
+          ctx.save();
+          drawCanvasRoundRect(ctx, 56, 56, W - 112, H - 112, 18);
+          ctx.setLineDash([10, 7]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = theme.accentHex;
+          ctx.globalAlpha = 0.45;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#64748b';
+          ctx.font = '700 18px Inter, system-ui, sans-serif';
+          ctx.fillText('SUITE ALLENAMENTO CIRCUITI · BREADBOARD TRAINER', 96, 118);
+
+          ctx.fillStyle = theme.accentDarkHex;
+          ctx.font = '800 22px Inter, system-ui, sans-serif';
+          ctx.fillText(theme.kicker.toUpperCase(), 96, 150);
+
+          ctx.font = '800 18px Inter, system-ui, sans-serif';
+          const badgeText = theme.tierBadge.toUpperCase();
+          const badgeW = ctx.measureText(badgeText).width + 44;
+          drawCanvasRoundRect(ctx, W - 96 - badgeW, 96, badgeW, 48, 24);
+          ctx.fillStyle = theme.softBgHex;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = theme.accentHex;
+          ctx.stroke();
+          ctx.fillStyle = theme.accentDarkHex;
+          ctx.textAlign = 'center';
+          ctx.fillText(badgeText, W - 96 - badgeW / 2, 127);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 54px Inter, system-ui, sans-serif';
+          ctx.fillText(data.mainTitle, W / 2, 248);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 18px Inter, system-ui, sans-serif';
+          ctx.fillText('SI ATTESTA CHE', W / 2, 296);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 44px Inter, system-ui, sans-serif';
+          ctx.fillText(data.recipient, W / 2, 356);
+
+          const lineHalf = Math.min(340, Math.max(190, ctx.measureText(data.recipient).width / 2 + 40));
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - lineHalf, 374);
+          ctx.lineTo(W / 2 + lineHalf, 374);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = theme.accentHex;
+          ctx.stroke();
+
+          ctx.fillStyle = '#475569';
+          ctx.font = '500 22px Inter, system-ui, sans-serif';
+          const afterDescY = drawCanvasWrappedText(
+            ctx,
+            data.description,
+            W / 2,
+            424,
+            1060,
+            34
+          );
+
+          const metricsY = Math.max(490, afterDescY + 34);
+          const boxGap = 20;
+          const totalBoxesW = W - 192;
+          const boxW = (totalBoxesW - boxGap * 3) / 4;
+          const boxH = 98;
+
+          data.metrics.forEach((m, idx) => {
+            const bx = 96 + idx * (boxW + boxGap);
+            drawCanvasRoundRect(ctx, bx, metricsY, boxW, boxH, 16);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#64748b';
+            ctx.font = '700 15px Inter, system-ui, sans-serif';
+            ctx.fillText(m.label.toUpperCase(), bx + boxW / 2, metricsY + 34);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 30px "JetBrains Mono", monospace';
+            ctx.fillText(m.value, bx + boxW / 2, metricsY + 74);
+          });
+
+          let nextY = metricsY + boxH + 34;
+
+          if (data.breakdown) {
+            const bGap = 18;
+            const bW = (totalBoxesW - bGap * 2) / 3;
+            data.breakdown.forEach((b, idx) => {
+              const bx = 96 + idx * (bW + bGap);
+              drawCanvasRoundRect(ctx, bx, nextY, bW, 64, 12);
+              ctx.fillStyle = theme.softBgHex;
+              ctx.fill();
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = theme.accentHex;
+              ctx.stroke();
+
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '800 18px Inter, system-ui, sans-serif';
+              ctx.fillText(b.name, bx + 18, nextY + 29);
+              ctx.fillStyle = '#64748b';
+              ctx.font = '600 14px Inter, system-ui, sans-serif';
+              ctx.fillText(`Tempo: ${b.time}`, bx + 18, nextY + 50);
+
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#047857';
+              ctx.font = '800 20px "JetBrains Mono", monospace';
+              ctx.fillText(`${b.score} (${b.acc})`, bx + bW - 18, nextY + 39);
+            });
+            nextY += 90;
+          }
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#64748b';
+          ctx.font = '800 14px Inter, system-ui, sans-serif';
+          ctx.fillText('COMPETENZE VERIFICATE', 96, nextY + 4);
+
+          const compText = data.competencies.map((c) => `✓ ${c}`).join('   ·   ');
+          ctx.fillStyle = '#334155';
+          ctx.font = '600 17px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          const compWords = compText.split(' ');
+          let cLine = '';
+          let cY = nextY + 34;
+          for (let i = 0; i < compWords.length; i++) {
+            const test = cLine ? `${cLine} ${compWords[i]}` : compWords[i];
+            if (ctx.measureText(test).width > totalBoxesW && cLine) {
+              ctx.fillText(cLine, 96, cY);
+              cLine = compWords[i];
+              cY += 26;
+            } else {
+              cLine = test;
+            }
+          }
+          if (cLine) ctx.fillText(cLine, 96, cY);
+
+          const footerY = H - 156;
+          ctx.beginPath();
+          ctx.moveTo(96, footerY);
+          ctx.lineTo(W - 96, footerY);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 14px Inter, system-ui, sans-serif';
+          ctx.fillText('DATA DI CONSEGUIMENTO', 96, footerY + 34);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 22px Inter, system-ui, sans-serif';
+          ctx.fillText(data.dateStr, 96, footerY + 64);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = '600 15px "JetBrains Mono", monospace';
+          ctx.fillText(`ID: ${data.code}`, 96, footerY + 90);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 20px Inter, system-ui, sans-serif';
+          ctx.fillText('Breadboard Trainer', W - 210, footerY + 52);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 15px Inter, system-ui, sans-serif';
+          ctx.fillText('Verifica automatica continuità e nodi', W - 210, footerY + 76);
+
+          const sealX = W - 144;
+          const sealY = footerY + 56;
+          ctx.beginPath();
+          ctx.arc(sealX, sealY, 44, 0, Math.PI * 2);
+          ctx.fillStyle = theme.softBgHex;
+          ctx.fill();
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = theme.accentHex;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = theme.accentDarkHex;
+          ctx.font = '800 24px Inter, system-ui, sans-serif';
+          ctx.fillText('✓', sealX, sealY + 2);
+          ctx.font = '800 12px Inter, system-ui, sans-serif';
+          ctx.fillText(theme.sealLabel, sealX, sealY + 22);
+
+          const link = document.createElement('a');
+          link.download = `${data.fileSlug}.png`;
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } catch (err) {
+          console.error('Impossibile generare l’attestato PNG:', err);
+        }
+      }
+
+      function showEventModal({ variant, title, message, stats, buttonLabel, onAction }) {
+        const modal = document.getElementById('modal-event');
+        const iconWrap = document.getElementById('event-icon-wrap');
+        const titleEl = document.getElementById('event-title');
+        const msgEl = document.getElementById('event-message');
+        const statsEl = document.getElementById('event-stats');
+        const btnEl = document.getElementById('btn-event-action');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        statsEl.innerHTML = stats.map((line) => `<div>${line}</div>`).join('');
+        btnEl.textContent = buttonLabel;
+
+        if (variant === 'gentle') {
+          iconWrap.className =
+            'w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-indigo-100 text-indigo-600';
+          iconWrap.innerHTML = `
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>`;
+          btnEl.className =
+            'w-full py-3 px-4 rounded-xl font-bold text-sm sm:text-base text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer';
+        } else if (variant === 'victory') {
+          iconWrap.className =
+            'w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-amber-100 text-amber-600';
+          iconWrap.innerHTML = `
+            <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-9a5 5 0 0010 0V5H7v7zm10-5h2a2 2 0 012 2v1a3 3 0 01-3 3h-1M7 7H5a2 2 0 00-2 2v1a3 3 0 003 3h1" />
+            </svg>`;
+          btnEl.className =
+            'w-full py-3 px-4 rounded-xl font-bold text-sm sm:text-base text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition cursor-pointer';
+        } else {
+          iconWrap.className =
+            'w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-emerald-100 text-emerald-600';
+          iconWrap.innerHTML = `
+            <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>`;
+          btnEl.className =
+            'w-full py-3 px-4 rounded-xl font-bold text-sm sm:text-base text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer';
+        }
+
+        currentEventCallback = onAction;
+        modal.classList.remove('hidden');
+      }
+
+      function hideEventModal() {
+        document.getElementById('modal-event').classList.add('hidden');
+        currentEventCallback = null;
+      }
+
+      function toggleGuideModal(show) {
+        const modal = document.getElementById('modal-guide');
+        if (show) {
+          modal.classList.remove('hidden');
+        } else {
+          modal.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 10. EVENT LISTENER E SCORCIATOIE DA TASTIERA
+      // =========================================================================
+      function bindEvents() {
+        document
+          .getElementById('btn-same-node')
+          .addEventListener('click', () => handleAnswer('same_node'));
+        document
+          .getElementById('btn-via-resistor')
+          .addEventListener('click', () => handleAnswer('via_resistor'));
+        document
+          .getElementById('btn-isolated')
+          .addEventListener('click', () => handleAnswer('isolated'));
+        document
+          .getElementById('btn-toggle-explanation')
+          .addEventListener('click', () => {
+            const wrap = document.getElementById('feedback-explanation-wrap');
+            if (!wrap) return;
+            setExplanationExpanded(wrap.classList.contains('hidden'));
+          });
+        document.getElementById('btn-next').addEventListener('click', nextStep);
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+          suiteSettings.soundEnabled = !suiteSettings.soundEnabled;
+          applySettings();
+          saveSettings(false);
+        });
+
+        document
+          .getElementById('btn-guide')
+          .addEventListener('click', () => toggleGuideModal(true));
+        document
+          .getElementById('btn-close-guide')
+          .addEventListener('click', () => toggleGuideModal(false));
+        document
+          .getElementById('btn-close-guide-bottom')
+          .addEventListener('click', () => toggleGuideModal(false));
+
+        document.getElementById('modal-guide').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-guide') toggleGuideModal(false);
+        });
+
+        document
+          .getElementById('btn-settings')
+          .addEventListener('click', () => toggleSettingsModal(true));
+        document
+          .getElementById('btn-close-settings')
+          .addEventListener('click', () => toggleSettingsModal(false));
+        document
+          .getElementById('btn-close-settings-bottom')
+          .addEventListener('click', () => toggleSettingsModal(false));
+        document
+          .getElementById('btn-reset-settings')
+          .addEventListener('click', resetAllSettings);
+        document.getElementById('modal-settings').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-settings') toggleSettingsModal(false);
+        });
+
+        document.getElementById('set-suite-student').addEventListener('input', (e) => {
+          suiteSettings.studentName = e.target.value;
+          saveSettings(true);
+        });
+        document.getElementById('set-suite-sound').addEventListener('change', (e) => {
+          suiteSettings.soundEnabled = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-suite-font').addEventListener('change', (e) => {
+          suiteSettings.fontScale = e.target.value;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-suite-contrast').addEventListener('change', (e) => {
+          suiteSettings.highContrast = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-suite-motion').addEventListener('change', (e) => {
+          suiteSettings.reducedMotion = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-suite-shortcuts').addEventListener('change', (e) => {
+          suiteSettings.showShortcuts = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+
+        document.getElementById('set-app-xray').addEventListener('change', (e) => {
+          appSettings.showXrayTraces = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-app-coords').addEventListener('change', (e) => {
+          appSettings.showCoordinates = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-app-count').addEventListener('change', (e) => {
+          appSettings.showComponentCount = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-app-hint').addEventListener('change', (e) => {
+          appSettings.showBoardHint = e.target.checked;
+          applySettings();
+          saveSettings(true);
+        });
+        document.getElementById('set-app-mistakes').addEventListener('change', (e) => {
+          appSettings.maxMistakes = Number(e.target.value) || 3;
+          applySettings();
+          saveSettings(true);
+        });
+
+        document.getElementById('btn-event-action').addEventListener('click', () => {
+          if (typeof currentEventCallback === 'function') {
+            currentEventCallback();
+          }
+        });
+
+        document
+          .getElementById('btn-open-final-cert')
+          .addEventListener('click', () => {
+            openCertificateModal({
+              type: 'final',
+              levelIdx: 2,
+              showSwitcher: true,
+              continueLabel: 'Torna alla breadboard',
+              continueVariant: 'slate',
+              onContinue: () => closeCertificateModal(),
+            });
+          });
+
+        document
+          .getElementById('btn-close-cert')
+          .addEventListener('click', () => closeCertificateModal());
+
+        document.getElementById('modal-certificate').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-certificate') closeCertificateModal();
+        });
+
+        document.getElementById('cert-student-input').addEventListener('input', (e) => {
+          suiteSettings.studentName = e.target.value;
+          document.getElementById('set-suite-student').value = suiteSettings.studentName;
+          saveSettings(false);
+          renderCertificateView();
+        });
+
+        document.getElementById('btn-cert-tab-final').addEventListener('click', () => {
+          if (!currentCertificateState) return;
+          currentCertificateState.activeType = 'final';
+          renderCertificateView();
+        });
+
+        document.getElementById('btn-cert-tab-level3').addEventListener('click', () => {
+          if (!currentCertificateState) return;
+          currentCertificateState.activeType = 'level';
+          currentCertificateState.levelIdx = 2;
+          renderCertificateView();
+        });
+
+        document
+          .getElementById('btn-cert-download')
+          .addEventListener('click', downloadCertificatePng);
+
+        document.getElementById('btn-cert-print').addEventListener('click', () => {
+          window.print();
+        });
+
+        document.getElementById('btn-cert-continue').addEventListener('click', () => {
+          if (
+            currentCertificateState &&
+            typeof currentCertificateState.onContinue === 'function'
+          ) {
+            currentCertificateState.onContinue();
+          } else {
+            closeCertificateModal();
+          }
+        });
+
+        window.addEventListener('keydown', (e) => {
+          const activeTag = document.activeElement
+            ? document.activeElement.tagName
+            : '';
+          const isTyping =
+            activeTag === 'INPUT' ||
+            activeTag === 'TEXTAREA' ||
+            activeTag === 'SELECT';
+
+          const guideOpen = !document
+            .getElementById('modal-guide')
+            .classList.contains('hidden');
+          const settingsOpen = !document
+            .getElementById('modal-settings')
+            .classList.contains('hidden');
+          const certOpen = !document
+            .getElementById('modal-certificate')
+            .classList.contains('hidden');
+          const eventOpen = !document
+            .getElementById('modal-event')
+            .classList.contains('hidden');
+
+          if (certOpen) {
+            if (e.key === 'Escape') closeCertificateModal();
+            return;
+          }
+          if (settingsOpen) {
+            if (e.key === 'Escape') toggleSettingsModal(false);
+            return;
+          }
+          if (guideOpen) {
+            if (e.key === 'Escape' || e.key === 'Enter') toggleGuideModal(false);
+            return;
+          }
+          if (eventOpen) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              if (typeof currentEventCallback === 'function') {
+                currentEventCallback();
+              }
+            }
+            return;
+          }
+          if (isTyping) return;
+
+          if (!state.answered) {
+            if (e.key === '1') {
+              handleAnswer('same_node');
+            } else if (e.key === '2') {
+              handleAnswer('via_resistor');
+            } else if (e.key === '3') {
+              handleAnswer('isolated');
+            }
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            nextStep();
+          }
+        });
+      }
+
+      // Avvio sicuro al caricamento della pagina
+      function initApp() {
+        try {
+          loadSettings();
+          renderStaticBreadboard();
+          applySettings();
+          bindEvents();
+          startLevel(0);
+        } catch (err) {
+          console.error('Errore durante l’inizializzazione di Breadboard Trainer:', err);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>

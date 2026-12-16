@@ -1,58 +1,65 @@
 [
   {
-    "id": "01-circuito-semplice",
+    "id": "01-breadboard-trainer",
+    "title": "Breadboard Trainer",
+    "description": "Stesso nodo, tramite resistenza o isolati? 3 livelli da 20 domande.",
+    "status": "existing",
+    "path": "apps/01-breadboard-trainer/index.html"
+  },
+  {
+    "id": "02-breadboard-connector",
+    "title": "Breadboard Connector",
+    "description": "Allenamento sui collegamenti indiretti.",
+    "status": "existing",
+    "path": "apps/02-breadboard-connector/index.html"
+  },
+  {
+    "id": "03-circuito-semplice",
     "title": "Circuito semplice",
     "description": "Pila, lampadina e interruttore: circuito aperto e chiuso.",
-    "status": "existing",
-    "path": "apps/01-circuito-semplice/index.html"
+    "status": "todo",
+    "path": "apps/03-circuito-semplice/index.html"
   },
   {
-    "id": "02-componenti-base",
+    "id": "04-componenti-base",
     "title": "Componenti base",
     "description": "Conduttori, isolanti e simboli dei componenti.",
-    "status": "existing",
-    "path": "apps/02-componenti-base/index.html"
-  },
-  {
-    "id": "03-breadboard",
-    "title": "La breadboard",
-    "description": "Righe, colonne e binari di alimentazione: come sono collegati i fori.",
     "status": "todo",
-    "path": "apps/03-breadboard/index.html"
+    "path": "apps/04-componenti-base/index.html"
   },
   {
-    "id": "04-led-resistore",
+    "id": "05-led-resistore",
     "title": "LED e resistore su breadboard",
     "description": "Costruisci il tuo primo circuito sulla breadboard.",
     "status": "todo",
-    "path": "apps/04-led-resistore/index.html"
+    "path": "apps/05-led-resistore/index.html"
   },
   {
-    "id": "05-serie-parallelo",
+    "id": "06-serie-parallelo",
     "title": "Serie e parallelo",
     "description": "Come cambiano luce e corrente collegando i componenti in modi diversi.",
     "status": "todo",
-    "path": "apps/05-serie-parallelo/index.html"
+    "path": "apps/06-serie-parallelo/index.html"
   },
   {
-    "id": "06-legge-di-ohm",
+    "id": "07-legge-di-ohm",
     "title": "Legge di Ohm",
     "description": "Tensione, corrente e resistenza con slider interattivi.",
     "status": "todo",
-    "path": "apps/06-legge-di-ohm/index.html"
+    "path": "apps/07-legge-di-ohm/index.html"
   },
   {
-    "id": "07-schemi-elettrici",
+    "id": "08-schemi-elettrici",
     "title": "Leggere gli schemi",
     "description": "Dai simboli dello schema al circuito reale.",
     "status": "todo",
-    "path": "apps/07-schemi-elettrici/index.html"
+    "path": "apps/08-schemi-elettrici/index.html"
   },
   {
-    "id": "08-trova-errore",
+    "id": "09-trova-errore",
     "title": "Trova l'errore",
     "description": "Debug: scopri perché il circuito non funziona.",
     "status": "todo",
-    "path": "apps/08-trova-errore/index.html"
+    "path": "apps/09-trova-errore/index.html"
   }
 ]

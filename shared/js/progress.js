@@ -1,5 +1,5 @@
 // Progressi salvati in localStorage, con livelli sbloccabili in sequenza.
-const KEY = "circuiti:progress:v1";
+const KEY = "circuit_suite_progress_v1";
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
 

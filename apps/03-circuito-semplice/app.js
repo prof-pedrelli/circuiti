@@ -2,7 +2,7 @@ import { header, levelBar, loadJSON } from "../../shared/js/ui.js";
 import { markDone } from "../../shared/js/progress.js";
 import { show, clear } from "../../shared/js/feedback.js";
 
-const APP_ID = "04-led-resistore";
+const APP_ID = "03-circuito-semplice";
 const $ = (id) => document.getElementById(id);
 let levels = [], current = 0;
 

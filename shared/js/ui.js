@@ -1,4 +1,7 @@
 import { getDone, isUnlocked } from "./progress.js";
+import { applySuite } from "./settings.js";
+
+applySuite(); // impostazioni di suite (testo grande, contrasto, animazioni) su ogni app
 
 export function header(title, homeHref = "../../index.html") {
   const h = document.createElement("header");

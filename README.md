@@ -7,20 +7,21 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 - `index.html` – home della suite (legge `apps.json`)
 - `apps.json` – elenco delle app (id, titolo, descrizione, stato `existing`/`todo`)
 - `shared/css` – colori e componenti comuni (`tokens.css`, `components.css`)
-- `shared/js` – moduli comuni: `progress.js` (progressi), `feedback.js` (messaggi gentili), `ui.js` (header, barra livelli, caricamento JSON)
+- `shared/js` – moduli comuni: `settings.js` (impostazioni di suite, compatibili con le app esistenti), `progress.js` (progressi), `feedback.js` (messaggi gentili), `ui.js` (header, barra livelli, caricamento JSON)
 - `apps/_template` – modello da copiare per una nuova app
 - `apps/NN-nome` – una cartella per app (`index.html`, `style.css`, `app.js`, `levels.json`)
 
 ## Percorso
 
-1. Circuito semplice *(esistente, da caricare)*
-2. Componenti base *(esistente, da caricare)*
-3. La breadboard
-4. LED e resistore su breadboard
-5. Serie e parallelo
-6. Legge di Ohm
-7. Leggere gli schemi
-8. Trova l'errore
+1. Breadboard Trainer *(esistente)*
+2. Breadboard Connector *(esistente)*
+3. Circuito semplice
+4. Componenti base
+5. LED e resistore su breadboard
+6. Serie e parallelo
+7. Legge di Ohm
+8. Leggere gli schemi
+9. Trova l'errore
 
 ## Linee guida di progettazione
 
@@ -38,3 +39,10 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 ## Provarla in locale
 
 `levels.json` e i moduli usano `fetch`/ES modules, quindi serve un server: `python3 -m http.server` e apri `http://localhost:8000`. Su Netlify funziona direttamente (nessuna build).
+
+## Convenzioni delle app esistenti
+
+- Le app 01 e 02 sono file singoli (Tailwind CDN + Google Fonts) e restano così: non vengono modificate.
+- Impostazioni di suite in localStorage alla chiave `circuit_suite_common_settings_v1`; impostazioni di app a `circuit_suite_app_<nome>_v1`.
+- Layout a tre fasce (avanzamento | area di lavoro | domanda), livelli da 20 domande, tetto di sviste per livello, attestato di livello e di fine percorso.
+- Nota: le due app usano nomi di campo diversi per le stesse opzioni (`fontScale`/`textSize`, `reducedMotion`/`reduceMotion`, `showShortcuts`/`showKbdHints`); `shared/js/settings.js` li legge e li scrive entrambi.

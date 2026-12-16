@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breadboard Connector — Allenatore di collegamenti indiretti</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Preferenze comuni alla Suite */
+    html.suite-large-text {
+      font-size: 17.5px;
+    }
+    html.suite-high-contrast body {
+      background-color: #ffffff;
+      color: #020617;
+    }
+    html.suite-high-contrast .suite-card {
+      border-color: #64748b !important;
+      box-shadow: none !important;
+    }
+    html.suite-reduce-motion *,
+    html.suite-reduce-motion *::before,
+    html.suite-reduce-motion *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+    /* Interattività fori SVG */
+    .bb-hole-group {
+      cursor: pointer;
+    }
+    .bb-hole-group:hover .bb-hole-hover {
+      opacity: 1;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.16); opacity: 0.45; }
+    }
+    .target-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.2s ease-in-out infinite;
+    }
+    /* Stampa attestato */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #cert-print-area, #cert-print-area * {
+        visibility: visible !important;
+      }
+      #cert-print-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+      }
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA SUPERIORE -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Icona ponte elettrico indiretto -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5" cy="17" r="2.5"></circle>
+            <circle cx="19" cy="17" r="2.5"></circle>
+            <circle cx="12" cy="7" r="2.5"></circle>
+            <path d="M7 15.5L10.5 9"></path>
+            <path d="M13.5 9L17 15.5"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">Breadboard Connector</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Suite Circuiti
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">Collega elettricamente A e B con un solo ponte <strong>indiretto</strong></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-rules" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span class="hidden md:inline">Regole</span>
+        </button>
+
+        <button id="btn-audio" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Attiva o disattiva suoni">
+          <span id="audio-icon">🔊</span>
+          <span id="audio-label" class="hidden md:inline">Audio ON</span>
+        </button>
+
+        <button id="btn-settings" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Impostazioni</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE A TRE FASCE VERTICALI -->
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- FASCIA 1 (SINISTRA): STATO LIVELLO, AVANZAMENTO E PERCORSO -->
+      <aside class="lg:col-span-3 space-y-4">
+        <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span id="badge-level" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+              Livello 1 · Base
+            </span>
+            <span id="question-counter" class="text-xs font-bold text-slate-500">
+              Sfida 1 / 20
+            </span>
+          </div>
+
+          <!-- Griglia 5x4 avanzamento domande -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-2">
+              <span>Avanzamento livello</span>
+              <span id="level-progress-pct">0%</span>
+            </div>
+            <div id="progress-grid" class="grid grid-cols-5 gap-1.5">
+              <!-- Popolato via JS -->
+            </div>
+          </div>
+
+          <!-- Punteggio e Tentativi residui -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+              <div class="text-[11px] font-medium text-slate-500">Punteggio</div>
+              <div id="score-display" class="text-lg font-extrabold text-slate-900 mt-0.5">0 pt</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+              <div class="text-[11px] font-medium text-slate-500">Tentativi residui</div>
+              <div id="hearts-display" class="text-base font-bold mt-0.5 tracking-tight">❤️❤️❤️</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Percorso 3 Livelli + Accesso Attestati -->
+        <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Percorso didattico</h2>
+            <button id="btn-final-cert-sidebar" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition">
+              🏆 Diploma finale
+            </button>
+          </div>
+          <div id="levels-roadmap" class="space-y-2">
+            <!-- Popolato via JS -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- FASCIA 2 (CENTRALE): BREADBOARD INTERATTIVA -->
+      <section class="lg:col-span-6 space-y-3">
+        <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <!-- Intestazione board -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Punto A
+              </span>
+              <span class="text-slate-300">•</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                <span class="w-2.5 h-2.5 rounded-full bg-violet-600 inline-block"></span> Punto B
+              </span>
+              <span class="text-slate-300">•</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                <span class="w-3 h-1 rounded-full bg-emerald-500 inline-block"></span> Tuo ponte
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div id="question-timer-pill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold font-mono-code">
+                <span>⏱️</span>
+                <span id="question-timer-text">45s</span>
+              </div>
+
+              <div id="board-stats-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                <span id="existing-wires-count">2 ponticelli presenti</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contenitore SVG Breadboard -->
+          <div class="w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 p-2 sm:p-3">
+            <svg id="breadboard-svg" viewBox="0 0 660 470" class="w-full h-auto select-none block" role="img" aria-label="Breadboard interattiva con fori cliccabili"></svg>
+          </div>
+
+          <!-- Promemoria struttura breadboard (attivabile da impostazioni) -->
+          <div id="board-hint-banner" class="mt-3 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600 flex items-start gap-2.5">
+            <span class="text-base leading-none mt-0.5">💡</span>
+            <div>
+              <strong class="text-slate-800">Struttura interna:</strong> i binari <span class="text-rose-600 font-bold">+</span> e <span class="text-blue-600 font-bold">−</span> sono collegati lungo tutta la colonna verticale; le strisce centrali <strong>a–e</strong> e <strong>f–j</strong> sono collegate in orizzontale su ciascuna riga e separate dal solco centrale.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FASCIA 3 (DESTRA): AREA DI COSTRUZIONE E VERIFICA -->
+      <aside class="lg:col-span-3 space-y-4">
+        <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+              Obiettivo della sfida
+            </span>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 leading-snug">
+              Rendi elettricamente connessi <span class="text-amber-600">A</span> e <span class="text-violet-600">B</span> con <span class="underline decoration-emerald-500 decoration-2">un solo</span> collegamento indiretto
+            </h2>
+          </div>
+
+          <!-- Coordinate testuali A e B (compatte) -->
+          <div id="coords-box" class="grid grid-cols-2 gap-2">
+            <div class="rounded-lg bg-amber-50/70 border border-amber-200/80 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-[11px] font-bold text-amber-700">Punto A</span>
+              <span id="coord-a-label" class="font-mono-code text-xs font-extrabold text-slate-900">2b</span>
+            </div>
+            <div class="rounded-lg bg-violet-50/70 border border-violet-200/80 px-2.5 py-1.5 flex items-center justify-between">
+              <span class="text-[11px] font-bold text-violet-700">Punto B</span>
+              <span id="coord-b-label" class="font-mono-code text-xs font-extrabold text-slate-900">7h</span>
+            </div>
+          </div>
+
+          <!-- Stato selettore foro 1 -> foro 2 -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <span>Il tuo collegamento (1 filo)</span>
+              <button id="btn-clear-wire" type="button" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 underline disabled:opacity-40 disabled:no-underline" disabled>
+                Annulla
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div id="slot-start" class="rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Estremo 1</div>
+                <div id="slot-start-val" class="font-mono-code text-xs font-bold text-slate-400 mt-0.5">Clicca foro</div>
+              </div>
+              <div id="slot-end" class="rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Estremo 2</div>
+                <div id="slot-end-val" class="font-mono-code text-xs font-bold text-slate-400 mt-0.5">In attesa</div>
+              </div>
+            </div>
+
+            <p id="selection-guide" class="text-[11px] text-slate-500 leading-snug">
+              1. Fai clic su un primo foro libero della breadboard.<br>
+              2. Fai clic su un secondo foro per tendere il ponte.
+            </p>
+          </div>
+
+          <!-- Pulsante Verifica / Lascia in sospeso / Prossima (posizionati in alto per massima visibilità) -->
+          <div class="space-y-2">
+            <button id="btn-verify" type="button" disabled class="w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
+              <span>Verifica collegamento</span>
+              <span class="kbd-hint text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-white/20">Invio</span>
+            </button>
+
+            <button id="btn-defer" type="button" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5" title="Rimanda questa sfida e risolvila per ultima nel livello">
+              <span class="inline-flex items-center gap-1.5"><svg class="w-3 h-3 text-slate-600 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="6,1.5 11,10.5 1,10.5"/></svg> Lascia in sospeso (risolvi per ultima)</span>
+            </button>
+
+            <button id="btn-next" type="button" class="hidden w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2">
+              <span id="btn-next-label">Prossima sfida</span>
+              <span class="kbd-hint text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-white/20">Invio</span>
+            </button>
+          </div>
+
+          <!-- Riquadro Feedback (Sempre gentile, mai rosso) -->
+          <div id="feedback-box" class="hidden rounded-2xl border p-3 text-xs space-y-2 transition-all">
+            <div class="flex items-start gap-2.5">
+              <span id="feedback-icon" class="text-lg leading-none mt-0.5">✨</span>
+              <div class="space-y-1 flex-1">
+                <div id="feedback-title" class="font-extrabold text-sm">Ottimo lavoro!</div>
+                <p id="feedback-body" class="leading-relaxed"></p>
+              </div>
+            </div>
+            <div id="feedback-example" class="hidden pt-2 border-t border-indigo-200/70 text-[11px] text-indigo-800">
+              <!-- Esempio di soluzione valida -->
+            </div>
+          </div>
+
+          <!-- Box vincolo fondamentale -->
+          <div class="rounded-xl bg-amber-50/90 border border-amber-200 p-2.5 text-xs text-amber-900 space-y-1">
+            <div class="font-bold flex items-center gap-1.5">
+              <span>⚠️</span> Regola del collegamento indiretto
+            </div>
+            <p class="leading-relaxed text-amber-800">
+              Il tuo filo verde <strong>non</strong> deve toccare direttamente né <strong>A</strong> né <strong>B</strong>: deve sfruttare le piste interne o i ponticelli blu già presenti!
+            </p>
+          </div>
+
+          <!-- Promemoria scorciatoie tastiera -->
+          <div id="kbd-footer" class="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Scorciatoie:</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">Esc</kbd> annulla · <kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">Invio</kbd> conferma</span>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- MODALE REGOLE -->
+  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-slate-900">Come funziona Breadboard Connector</h3>
+        <button type="button" data-close-modal="modal-rules" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-sm text-slate-600 leading-relaxed">
+        <p>
+          In ogni sfida ti vengono mostrati due punti <strong class="text-amber-600">A</strong> e <strong class="text-violet-600">B</strong> inizialmente <strong>isolati</strong> tra loro, insieme ad alcuni collegamenti blu già montati.
+        </p>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-2 text-xs text-slate-700">
+          <div class="font-bold text-indigo-900">Le 3 regole d'oro:</div>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>Puoi inserire <strong>un solo filo verde</strong> cliccando su due fori liberi diversi.</li>
+            <li>Alla fine, <strong>A e B devono appartenere allo stesso nodo elettrico</strong> (continuità completa).</li>
+            <li><strong>Vietato il collegamento diretto:</strong> nessuno dei due estremi del tuo filo verde può essere inserito direttamente nel foro <strong>A</strong> o nel foro <strong>B</strong>. Devi passare per un altro foro della stessa pista interna o di un nodo già collegato ad A o B!</li>
+          </ul>
+        </div>
+        <p class="text-xs text-slate-500">
+          Ogni livello ha <strong>20 sfide</strong>. Hai <strong>3 tentativi</strong> per livello: alla terza svista riparti dalla sfida 1 del livello corrente con un nuovo set di circuiti.
+        </p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" data-close-modal="modal-rules" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition">
+          Ho capito, iniziamo!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE IMPOSTAZIONI DOPPIO (SUITE + SPECIFICA APP) -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-extrabold text-base text-slate-900">Impostazioni Suite & Applicazione</h3>
+          <p class="text-xs text-slate-500">Le preferenze a sinistra sono condivise con tutte le app della suite</p>
+        </div>
+        <button type="button" data-close-modal="modal-settings" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- COLONNA SINISTRA: COMUNI ALLA SUITE -->
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-600 text-white">SUITE</span>
+            <h4 class="font-bold text-sm text-slate-900">Comuni a tutte le app</h4>
+          </div>
+
+          <!-- Nome studente per attestati -->
+          <div>
+            <label for="set-student-name" class="block text-xs font-semibold text-slate-700 mb-1">Nome studente (per attestati)</label>
+            <input id="set-student-name" type="text" placeholder="Es. Giulia Bianchi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Effetti sonori</div>
+              <div class="text-[11px] text-slate-500">Feedback acustico sintetizzato</div>
+            </div>
+            <input id="set-sound" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Dimensione testo</div>
+              <div class="text-[11px] text-slate-500">Leggibilità interfaccia</div>
+            </div>
+            <select id="set-text-size" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+              <option value="normal">Normale</option>
+              <option value="large">Grande</option>
+            </select>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Alto contrasto</div>
+              <div class="text-[11px] text-slate-500">Bordi più nitidi e sfondo bianco</div>
+            </div>
+            <input id="set-high-contrast" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Riduci animazioni</div>
+              <div class="text-[11px] text-slate-500">Disattiva impulsi e transizioni</div>
+            </div>
+            <input id="set-reduce-motion" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Suggerimenti tastiera</div>
+              <div class="text-[11px] text-slate-500">Mostra tasti rapidi sui pulsanti</div>
+            </div>
+            <input id="set-kbd-hints" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+        </div>
+
+        <!-- COLONNA DESTRA: SPECIFICA BREADBOARD CONNECTOR -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-600 text-white">APP</span>
+            <h4 class="font-bold text-sm text-slate-900">Specifica: Breadboard Connector</h4>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Piste interne dopo verifica</div>
+              <div class="text-[11px] text-slate-500">Mostra vista a raggi X dei nodi A e B</div>
+            </div>
+            <input id="set-show-traces" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Coordinate testuali A e B</div>
+              <div class="text-[11px] text-slate-500">Mostra riquadri con sigla foro (es. 3d)</div>
+            </div>
+            <input id="set-show-coords" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Contatore ponticelli blu</div>
+              <div class="text-[11px] text-slate-500">Mostra quanti fili sono già presenti</div>
+            </div>
+            <input id="set-show-wire-count" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Promemoria breadboard</div>
+              <div class="text-[11px] text-slate-500">Legenda piste sotto la board</div>
+            </div>
+            <input id="set-show-hint" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Mostra esempio in caso di svista</div>
+              <div class="text-[11px] text-slate-500">Suggerisce una coppia valida dopo l'errore</div>
+            </div>
+            <input id="set-show-example" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Domande in sospeso (stile Moodle)</div>
+              <div class="text-[11px] text-slate-500">Consente di rimandare una sfida alla fine del livello</div>
+            </div>
+            <input id="set-allow-defer" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <div class="rounded-xl bg-white border border-slate-200/90 p-2.5 space-y-2.5">
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-slate-800">Sfide a tempo (opzionale)</div>
+                <div class="text-[11px] text-slate-500">Conto alla rovescia per ogni domanda</div>
+              </div>
+              <input id="set-timed-mode" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+            </label>
+
+            <div id="set-timer-duration-row" class="flex items-center justify-between gap-3 pt-1 border-t border-slate-100">
+              <div class="text-[11px] font-medium text-slate-600">Tempo per domanda</div>
+              <select id="set-timer-seconds" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                <option value="30">30 secondi</option>
+                <option value="45">45 secondi</option>
+                <option value="60">60 secondi</option>
+                <option value="90">90 secondi</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Sviste prima del riavvio</div>
+              <div class="text-[11px] text-slate-500">Tentativi concessi per livello</div>
+            </div>
+            <select id="set-max-mistakes" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+              <option value="2">2 sviste</option>
+              <option value="3">3 sviste</option>
+              <option value="5">5 sviste</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+        <button id="btn-reset-settings" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+          Ripristina predefiniti
+        </button>
+        <button type="button" data-close-modal="modal-settings" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition">
+          Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE ATTESTATO DI FINE LIVELLO E FINE PERCORSO -->
+  <div id="modal-certificate" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
+      <!-- Barra controlli modale attestato -->
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🎓</span>
+          <h3 id="cert-modal-heading" class="font-extrabold text-sm sm:text-base text-slate-900">Attestato di Completamento</h3>
+          <div id="cert-switcher" class="hidden ml-2 inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs font-semibold">
+            <button id="btn-cert-tab-final" type="button" class="px-2.5 py-1 rounded-md bg-white text-amber-800 shadow-sm">Percorso Completo</button>
+            <button id="btn-cert-tab-lvl3" type="button" class="px-2.5 py-1 rounded-md text-slate-600">Livello 3</button>
+          </div>
+        </div>
+        <button type="button" data-close-modal="modal-certificate" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Area anteprima attestato -->
+      <div class="p-4 sm:p-6 overflow-y-auto bg-slate-100/80 space-y-4">
+        <!-- Input rapido nome studente -->
+        <div class="max-w-md mx-auto flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
+          <label for="cert-student-input" class="text-xs font-semibold text-slate-600 whitespace-nowrap">Intestato a:</label>
+          <input id="cert-student-input" type="text" placeholder="Inserisci nome e cognome..." class="flex-1 text-sm font-bold text-slate-900 focus:outline-none" />
+        </div>
+
+        <!-- Card Attestato Stampabile -->
+        <div id="cert-print-area" class="max-w-3xl mx-auto bg-white rounded-2xl border-4 border-indigo-600 p-6 sm:p-8 shadow-md relative overflow-hidden">
+          <div id="cert-inner-border" class="border border-indigo-200 rounded-xl p-5 sm:p-7 space-y-5 relative">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <div id="cert-suite-tag" class="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
+                  Suite Circuiti e Breadboard · Certificazione Didattica
+                </div>
+                <h2 id="cert-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                  Attestato di Livello 1
+                </h2>
+                <p id="cert-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Breadboard Connector — Collegamenti elettrici indiretti
+                </p>
+              </div>
+              <div id="cert-seal" class="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex flex-col items-center justify-center shadow-sm shrink-0">
+                <span class="text-xl font-black leading-none" id="cert-seal-main">L1</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider mt-1">Verificato</span>
+              </div>
+            </div>
+
+            <div class="text-center py-2 space-y-1.5">
+              <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Si certifica che</p>
+              <div id="cert-display-name" class="text-2xl sm:text-3xl font-extrabold text-slate-900 border-b-2 border-slate-200 inline-block px-6 pb-1">
+                Studente / Studentessa
+              </div>
+              <p id="cert-description" class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto pt-2 leading-relaxed">
+                ha completato con successo tutte le 20 sfide di progettazione di collegamenti elettrici indiretti su breadboard.
+              </p>
+            </div>
+
+            <!-- Metriche -->
+            <div id="cert-metrics" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <!-- Popolato via JS -->
+            </div>
+
+            <!-- Competenze acquisite -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Competenze verificate</div>
+              <ul id="cert-skills" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
+                <!-- Popolato via JS -->
+              </ul>
+            </div>
+
+            <!-- Piede attestato -->
+            <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <div>Data rilascio: <strong id="cert-date" class="text-slate-700">--/--/----</strong></div>
+              <div class="font-mono-code">ID: <strong id="cert-code" class="text-slate-700">BBC-0000</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra azioni attestato -->
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btn-download-png" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+            <span>🖼️ Scarica PNG</span>
+          </button>
+          <button id="btn-print-cert" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+            <span>🖨️ Stampa / PDF</span>
+          </button>
+        </div>
+
+        <button id="btn-cert-continue" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+          Continua al Livello 2 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. COSTANTI GEOMETRICHE E TOPOLOGICHE DELLA BREADBOARD
+       * ========================================================================= */
+      const NUM_ROWS = 10;
+      const STRIP_COLS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+      const RAILS = ['L+', 'L-', 'R+', 'R-'];
+      const QUESTIONS_PER_LEVEL = 20;
+
+      // Coordinate SVG sul viewBox 660x470
+      const COL_X = {
+        'L+': 62,
+        'L-': 98,
+        'a': 168,
+        'b': 202,
+        'c': 236,
+        'd': 270,
+        'e': 304,
+        'f': 366,
+        'g': 400,
+        'h': 434,
+        'i': 468,
+        'j': 502,
+        'R+': 572,
+        'R-': 608
+      };
+
+      function getRowY(row) {
+        return 76 + (row - 1) * 37;
+      }
+
+      // Costruzione mappa completa dei 140 fori
+      const HOLES = [];
+      const HOLE_MAP = {};
+
+      for (let r = 1; r <= NUM_ROWS; r++) {
+        RAILS.forEach((rail) => {
+          const id = `${rail}${r}`;
+          const h = {
+            id,
+            row: r,
+            col: rail,
+            x: COL_X[rail],
+            y: getRowY(r),
+            group: `RAIL_${rail}`,
+            label: `${rail} (riga ${r})`,
+            shortLabel: `${rail}:${r}`
+          };
+          HOLES.push(h);
+          HOLE_MAP[id] = h;
+        });
+
+        STRIP_COLS.forEach((col) => {
+          const id = `${r}${col}`;
+          const side = ['a', 'b', 'c', 'd', 'e'].includes(col) ? 'LEFT' : 'RIGHT';
+          const h = {
+            id,
+            row: r,
+            col,
+            x: COL_X[col],
+            y: getRowY(r),
+            group: `STRIP_${r}_${side}`,
+            label: `${r}${col}`,
+            shortLabel: `${r}${col}`
+          };
+          HOLES.push(h);
+          HOLE_MAP[id] = h;
+        });
+      }
+
+      /* =========================================================================
+       * 2. IMPOSTAZIONI SUITE + SPECIFICHE APP (PERSISTENZA LOCALSTORAGE)
+       * ========================================================================= */
+      const SUITE_SETTINGS_KEY = 'circuit_suite_common_settings_v1';
+      const APP_SETTINGS_KEY = 'circuit_suite_app_connector_v1';
+
+      const DEFAULT_SUITE_SETTINGS = {
+        studentName: '',
+        soundEnabled: true,
+        textSize: 'normal',
+        highContrast: false,
+        reduceMotion: false,
+        showKbdHints: true
+      };
+
+      const DEFAULT_APP_SETTINGS = {
+        showTracesAfterAnswer: true,
+        showCoordsText: true,
+        showWireCount: true,
+        showBoardHint: true,
+        showExampleOnError: true,
+        allowDeferQuestions: true,
+        timedMode: false,
+        timerSeconds: 45,
+        maxMistakes: 3
+      };
+
+      function loadSettings(key, defaults) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return { ...defaults };
+          return { ...defaults, ...JSON.parse(raw) };
+        } catch (e) {
+          return { ...defaults };
+        }
+      }
+
+      function saveSettings(key, data) {
+        try {
+          localStorage.setItem(key, JSON.stringify(data));
+        } catch (e) {
+          // Ignora in ambienti sandbox senza storage
+        }
+      }
+
+      let suiteSettings = loadSettings(SUITE_SETTINGS_KEY, DEFAULT_SUITE_SETTINGS);
+      let appSettings = loadSettings(APP_SETTINGS_KEY, DEFAULT_APP_SETTINGS);
+
+      /* =========================================================================
+       * 3. STATO DELL'APPLICAZIONE
+       * ========================================================================= */
+      const LEVEL_META = {
+        1: {
+          title: 'Livello 1 · Base',
+          shortName: 'Base',
+          wireRange: [1, 2],
+          color: 'indigo',
+          description: '1–2 collegamenti blu già presenti. Sfrutta le strisce orizzontali e i primi binari verticali.',
+          skills: [
+            'Riconoscimento delle piste orizzontali a–e e f–j',
+            'Superamento del solco centrale tramite ponticelli indiretti',
+            'Uso dei binari verticali di alimentazione + e −',
+            'Rispetto del vincolo di collegamento non diretto'
+          ]
+        },
+        2: {
+          title: 'Livello 2 · Intermedio',
+          shortName: 'Intermedio',
+          wireRange: [3, 4],
+          color: 'sky',
+          description: '3–4 collegamenti blu con percorsi multi-tratto e nodi ramificati.',
+          skills: [
+            'Analisi di reti multi-tratto con 3–4 ponticelli',
+            'Individuazione di nodi estesi su più righe e binari',
+            'Distinzione tra rami attivi e rami isolati (distrattori)',
+            'Sintesi del ponte minimo per chiudere il percorso'
+          ]
+        },
+        3: {
+          title: 'Livello 3 · Avanzato',
+          shortName: 'Avanzato',
+          wireRange: [5, 6],
+          color: 'emerald',
+          description: '5–6 collegamenti blu con reti articolate e nodi complessi.',
+          skills: [
+            'Tracciamento topologico di reti complesse a 5–6 ponticelli',
+            'Gestione di percorsi indiretti attraverso binari bilaterali',
+            'Esclusione rapida di rami morti e ponti ridondanti',
+            'Padronanza completa della continuità su breadboard'
+          ]
+        }
+      };
+
+      const state = {
+        currentLevel: 1,
+        questionIndex: 0, // 0..19
+        questions: [],
+        results: Array(QUESTIONS_PER_LEVEL).fill(null), // null | 'deferred' | 'correct' | 'wrong'
+        mistakesInLevel: 0,
+        score: 0,
+        selectedStart: null,
+        selectedEnd: null,
+        answered: false,
+        lastOutcome: null, // 'correct' | 'direct_forbidden' | 'still_isolated' | 'time_expired'
+        timerRemaining: 45,
+        timerIntervalId: null,
+        levelStartTime: Date.now(),
+        levelStats: {
+          1: null,
+          2: null,
+          3: null
+        },
+        finalCertCode: 'BBC-FINAL-' + Math.floor(1000 + Math.random() * 9000),
+        certViewMode: 'level', // 'level' | 'final'
+        certViewLevel: 1
+      };
+
+      /* =========================================================================
+       * 4. SINTETIZZATORE AUDIO (WEB AUDIO API - NESSUN FILE ESTERNO)
+       * ========================================================================= */
+      let audioCtx = null;
+
+      function playTone(type) {
+        if (!suiteSettings.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'click') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.start(now);
+            osc.stop(now + 0.075);
+          } else if (type === 'success') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.09);
+            osc.frequency.setValueAtTime(783.99, now + 0.18);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+            osc.start(now);
+            osc.stop(now + 0.37);
+          } else if (type === 'gentle_hint') {
+            // Tono morbido e non punitivo
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(392.0, now);
+            osc.frequency.exponentialRampToValueAtTime(329.63, now + 0.24);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.29);
+          } else if (type === 'level_up') {
+            osc.type = 'triangle';
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            });
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+            osc.start(now);
+            osc.stop(now + 0.5);
+          }
+        } catch (e) {
+          // Audio non disponibile
+        }
+      }
+
+      /* =========================================================================
+       * 5. MOTORE ELETTRICO (UNION-FIND SU PISTE INTERNE E PONTICELLI)
+       * ========================================================================= */
+      function computeComponents(wires) {
+        const parent = {};
+        HOLES.forEach((h) => {
+          parent[h.id] = h.id;
+        });
+
+        function find(x) {
+          while (parent[x] !== x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+          }
+          return x;
+        }
+
+        function union(a, b) {
+          const ra = find(a);
+          const rb = find(b);
+          if (ra !== rb) parent[rb] = ra;
+        }
+
+        // 1) Connessioni interne della breadboard (stesso group)
+        const byGroup = {};
+        HOLES.forEach((h) => {
+          if (!byGroup[h.group]) byGroup[h.group] = [];
+          byGroup[h.group].push(h.id);
+        });
+        Object.values(byGroup).forEach((ids) => {
+          for (let i = 1; i < ids.length; i++) {
+            union(ids[0], ids[i]);
+          }
+        });
+
+        // 2) Collegamenti esterni (fili)
+        wires.forEach((w) => {
+          if (HOLE_MAP[w.from] && HOLE_MAP[w.to]) {
+            union(w.from, w.to);
+          }
+        });
+
+        const rootMap = {};
+        HOLES.forEach((h) => {
+          rootMap[h.id] = find(h.id);
+        });
+        return rootMap;
+      }
+
+      function areConnected(holeA, holeB, wires) {
+        const comp = computeComponents(wires);
+        return comp[holeA] === comp[holeB];
+      }
+
+      function getOccupiedSet(wires, extraIds = []) {
+        const occ = new Set(extraIds);
+        wires.forEach((w) => {
+          occ.add(w.from);
+          occ.add(w.to);
+        });
+        return occ;
+      }
+
+      /**
+       * Trova tutte le coppie valide (u, v) che risolvono la sfida:
+       * - u e v sono fori liberi (non occupati da fili blu, né uguali ad A o B)
+       * - u !== v
+       * - aggiungendo {from: u, to: v}, A e B diventano elettricamente connessi
+       */
+      function findValidSolutions(question) {
+        const { pointA, pointB, wires } = question;
+        const occupied = getOccupiedSet(wires, [pointA, pointB]);
+        const comp = computeComponents(wires);
+        const rootA = comp[pointA];
+        const rootB = comp[pointB];
+
+        if (rootA === rootB) return [];
+
+        const nodeAHoles = [];
+        const nodeBHoles = [];
+
+        HOLES.forEach((h) => {
+          if (occupied.has(h.id)) return;
+          if (comp[h.id] === rootA) nodeAHoles.push(h.id);
+          else if (comp[h.id] === rootB) nodeBHoles.push(h.id);
+        });
+
+        const solutions = [];
+        for (let i = 0; i < nodeAHoles.length; i++) {
+          for (let j = 0; j < nodeBHoles.length; j++) {
+            solutions.push([nodeAHoles[i], nodeBHoles[j]]);
+          }
+        }
+        return solutions;
+      }
+
+      /* =========================================================================
+       * 6. GENERATORE PROCEDURALE DELLE 15 SFIDE PER LIVELLO
+       * ========================================================================= */
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function generateSingleQuestion(level, indexInLevel) {
+        const [minWires, maxWires] = LEVEL_META[level].wireRange;
+        const targetWireCount =
+          indexInLevel < 10 ? minWires : maxWires;
+
+        for (let attempt = 0; attempt < 250; attempt++) {
+          const wires = [];
+          const usedHoles = new Set();
+
+          // Costruiamo gradualmente una rete con targetWireCount fili blu
+          for (let wIdx = 0; wIdx < targetWireCount; wIdx++) {
+            const comp = computeComponents(wires);
+            const candidates = shuffle(HOLES.filter((h) => !usedHoles.has(h.id)));
+            if (candidates.length < 2) break;
+
+            let added = false;
+            for (let i = 0; i < candidates.length && !added; i++) {
+              for (let j = i + 1; j < candidates.length; j++) {
+                const h1 = candidates[i];
+                const h2 = candidates[j];
+                // Evita fili inutili sulla stessa pista interna o troppo ravvicinati
+                if (comp[h1.id] === comp[h2.id]) continue;
+                const dist = Math.hypot(h1.x - h2.x, h1.y - h2.y);
+                if (dist < 45 || dist > 380) continue;
+
+                wires.push({ from: h1.id, to: h2.id });
+                usedHoles.add(h1.id);
+                usedHoles.add(h2.id);
+                added = true;
+                break;
+              }
+            }
+          }
+
+          if (wires.length < minWires) continue;
+
+          // Scegliamo A e B su due componenti distinti, con almeno 1 foro libero ciascuno
+          // per garantire che esista almeno un ponte indiretto valido
+          const comp = computeComponents(wires);
+          const freeByRoot = {};
+
+          HOLES.forEach((h) => {
+            if (usedHoles.has(h.id)) return;
+            const root = comp[h.id];
+            if (!freeByRoot[root]) freeByRoot[root] = [];
+            freeByRoot[root].push(h);
+          });
+
+          // Ogni componente candidato deve avere almeno 2 fori liberi:
+          // uno per A (o B) e almeno un altro foro libero per il ponte indiretto
+          const eligibleRoots = Object.keys(freeByRoot).filter(
+            (r) => freeByRoot[r].length >= 2
+          );
+          if (eligibleRoots.length < 2) continue;
+
+          // Preferiamo componenti che abbiano almeno un filo blu collegato (più didattico)
+          const wiredRoots = new Set();
+          wires.forEach((w) => {
+            wiredRoots.add(comp[w.from]);
+            wiredRoots.add(comp[w.to]);
+          });
+
+          const sortedRoots = shuffle(eligibleRoots).sort((r1, r2) => {
+            const w1 = wiredRoots.has(r1) ? 1 : 0;
+            const w2 = wiredRoots.has(r2) ? 1 : 0;
+            return w2 - w1;
+          });
+
+          const rootA = sortedRoots[0];
+          const rootB = sortedRoots[1];
+
+          // Al Livello 2 e 3 assicuriamoci che almeno uno dei due nodi (A o B) sia esteso da un filo blu
+          if (level >= 2 && !wiredRoots.has(rootA) && !wiredRoots.has(rootB)) {
+            continue;
+          }
+
+          const pointA = pickRandom(freeByRoot[rootA]).id;
+          const pointB = pickRandom(freeByRoot[rootB]).id;
+
+          // Verifica distanza visiva minima tra A e B
+          const distAB = Math.hypot(
+            HOLE_MAP[pointA].x - HOLE_MAP[pointB].x,
+            HOLE_MAP[pointA].y - HOLE_MAP[pointB].y
+          );
+          if (distAB < 65) continue;
+
+          const q = { pointA, pointB, wires };
+          const solutions = findValidSolutions(q);
+          if (solutions.length >= 1) {
+            q.sampleSolution = pickRandom(solutions);
+            q.totalSolutions = solutions.length;
+            return q;
+          }
+        }
+
+        // Fallback garantito e deterministico
+        const fallback = {
+          pointA: '2b',
+          pointB: '7h',
+          wires: [
+            { from: '2e', to: '5a' },
+            { from: '7f', to: '8e' }
+          ]
+        };
+        const sols = findValidSolutions(fallback);
+        fallback.sampleSolution = sols[0] || ['5c', '8b'];
+        fallback.totalSolutions = sols.length;
+        return fallback;
+      }
+
+      function generateLevelQuestions(level) {
+        const list = [];
+        const signatures = new Set();
+        let guard = 0;
+        while (list.length < QUESTIONS_PER_LEVEL && guard < 600) {
+          guard++;
+          const q = generateSingleQuestion(level, list.length);
+          const sig = `${q.pointA}-${q.pointB}-${q.wires.map((w) => w.from + w.to).sort().join(',')}`;
+          if (!signatures.has(sig)) {
+            signatures.add(sig);
+            list.push(q);
+          }
+        }
+        return list;
+      }
+
+      /* =========================================================================
+       * 7. RENDERING DELLA BREADBOARD SVG
+       * ========================================================================= */
+      function renderBreadboard() {
+        const svg = document.getElementById('breadboard-svg');
+        if (!svg) return;
+
+        const q = state.questions[state.questionIndex];
+        if (!q) return;
+
+        const parts = [];
+
+        // Sfondo corpo breadboard in ABS avorio
+        parts.push(`
+          <defs>
+            <filter id="wireShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.24"/>
+            </filter>
+            <filter id="userWireShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="3" stdDeviation="2.6" flood-color="#065f46" flood-opacity="0.32"/>
+            </filter>
+          </defs>
+
+          <!-- Scocca principale -->
+          <rect x="14" y="12" width="632" height="446" rx="18" fill="#f8f6f0" stroke="#cbd5e1" stroke-width="2"/>
+          <!-- Fascia binario sinistro -->
+          <rect x="34" y="28" width="90" height="414" rx="10" fill="#f1efe7" stroke="#e2e8f0" stroke-width="1.2"/>
+          <!-- Fascia binario destro -->
+          <rect x="536" y="28" width="90" height="414" rx="10" fill="#f1efe7" stroke="#e2e8f0" stroke-width="1.2"/>
+
+          <!-- Linee guida verticali binari + e - -->
+          <line x1="46" y1="54" x2="46" y2="424" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+          <line x1="114" y1="54" x2="114" y2="424" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+          <line x1="556" y1="54" x2="556" y2="424" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+          <line x1="624" y1="54" x2="624" y2="424" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+
+          <!-- Segni + e - -->
+          <text x="62" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#dc2626">+</text>
+          <text x="98" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="#2563eb">−</text>
+          <text x="572" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#dc2626">+</text>
+          <text x="608" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="#2563eb">−</text>
+
+          <!-- Solco centrale (DIP channel) -->
+          <rect x="325" y="34" width="20" height="402" rx="6" fill="#e2dfd5" stroke="#cbd5e1" stroke-width="1"/>
+        `);
+
+        // Intestazioni colonne a..j
+        STRIP_COLS.forEach((col) => {
+          parts.push(`
+            <text x="${COL_X[col]}" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">${col}</text>
+          `);
+        });
+
+        // Numeri di riga 1..10 (a sinistra di 'a' e a destra di 'j')
+        for (let r = 1; r <= NUM_ROWS; r++) {
+          const y = getRowY(r) + 4;
+          parts.push(`
+            <text x="144" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">${r}</text>
+            <text x="524" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="JetBrains Mono, monospace">${r}</text>
+          `);
+        }
+
+        // Vista a raggi X delle piste interne dopo la verifica
+        if (state.answered && appSettings.showTracesAfterAnswer) {
+          parts.push(renderInternalTraces(q));
+        }
+
+        // Disegno dei fori
+        const occupiedBlue = getOccupiedSet(q.wires);
+        HOLES.forEach((h) => {
+          const isA = h.id === q.pointA;
+          const isB = h.id === q.pointB;
+          const isUserStart = h.id === state.selectedStart;
+          const isUserEnd = h.id === state.selectedEnd;
+          const isBlueOcc = occupiedBlue.has(h.id);
+          const isClickable = !state.answered && !isBlueOcc && !isA && !isB;
+
+          parts.push(`
+            <g class="${isClickable ? 'bb-hole-group' : ''}" data-hole-id="${h.id}">
+              <!-- Area cliccabile ampia per touch -->
+              <circle cx="${h.x}" cy="${h.y}" r="13" fill="transparent"/>
+              <!-- Alone hover -->
+              <circle class="bb-hole-hover" cx="${h.x}" cy="${h.y}" r="10.5" fill="rgba(16, 185, 129, 0.22)" opacity="0"/>
+              <!-- Cornice metallica foro -->
+              <rect x="${h.x - 5.5}" y="${h.y - 5.5}" width="11" height="11" rx="2.5" fill="#d6d3c9" stroke="#94a3b8" stroke-width="0.9"/>
+              <!-- Centro scuro foro -->
+              <rect x="${h.x - 3}" y="${h.y - 3}" width="6" height="6" rx="1.2" fill="#334155"/>
+              ${isUserStart || isUserEnd ? `<circle cx="${h.x}" cy="${h.y}" r="9" fill="none" stroke="#10b981" stroke-width="2.5"/>` : ''}
+            </g>
+          `);
+        });
+
+        // Ponticelli blu preesistenti
+        q.wires.forEach((w) => {
+          parts.push(renderWireSVG(w.from, w.to, '#2563eb', '#1d4ed8', 'wireShadow', false));
+        });
+
+        // Se in caso di svista viene mostrato l'esempio suggerito, disegniamolo tratteggiato
+        if (state.answered && state.lastOutcome !== 'correct' && appSettings.showExampleOnError && q.sampleSolution) {
+          const [exFrom, exTo] = q.sampleSolution;
+          parts.push(renderWireSVG(exFrom, exTo, '#6366f1', '#4338ca', 'wireShadow', true));
+        }
+
+        // Ponticello verde dell'utente (se selezionato almeno il primo foro o entrambi)
+        if (state.selectedStart && state.selectedEnd) {
+          const strokeMain =
+            !state.answered
+              ? '#10b981'
+              : state.lastOutcome === 'correct'
+              ? '#059669'
+              : '#6366f1';
+          const strokeDark =
+            !state.answered
+              ? '#047857'
+              : state.lastOutcome === 'correct'
+              ? '#065f46'
+              : '#4338ca';
+          parts.push(renderWireSVG(state.selectedStart, state.selectedEnd, strokeMain, strokeDark, 'userWireShadow', false));
+        } else if (state.selectedStart) {
+          const hStart = HOLE_MAP[state.selectedStart];
+          parts.push(`
+            <g pointer-events="none">
+              <circle cx="${hStart.x}" cy="${hStart.y}" r="8.5" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="${hStart.x}" cy="${hStart.y}" r="12" fill="none" stroke="#10b981" stroke-width="1.8" stroke-dasharray="3 2"/>
+            </g>
+          `);
+        }
+
+        // Badge target A e B sempre ben visibili sopra i fori
+        parts.push(renderTargetBadge(q.pointA, 'A', '#f59e0b', '#b45309'));
+        parts.push(renderTargetBadge(q.pointB, 'B', '#7c3aed', '#5b21b6'));
+
+        svg.innerHTML = parts.join('');
+      }
+
+      function renderWireSVG(fromId, toId, color, darkColor, filterId, isDashed) {
+        const h1 = HOLE_MAP[fromId];
+        const h2 = HOLE_MAP[toId];
+        if (!h1 || !h2) return '';
+
+        const dx = h2.x - h1.x;
+        const dy = h2.y - h1.y;
+        const dist = Math.hypot(dx, dy);
+        // Curva morbida ad arco per simulare un ponticello flessibile sopra la board
+        const mx = (h1.x + h2.x) / 2;
+        const my = (h1.y + h2.y) / 2;
+        const nx = -dy / (dist || 1);
+        const ny = dx / (dist || 1);
+        const arch = Math.min(28, Math.max(10, dist * 0.14));
+        const cx = mx + nx * arch;
+        const cy = my + ny * arch;
+
+        const dashAttr = isDashed ? 'stroke-dasharray="7 5" opacity="0.82"' : '';
+
+        return `
+          <g pointer-events="none" filter="url(#${filterId})">
+            <path d="M ${h1.x} ${h1.y} Q ${cx} ${cy} ${h2.x} ${h2.y}"
+                  fill="none" stroke="${color}" stroke-width="5.2" stroke-linecap="round" ${dashAttr}/>
+            <path d="M ${h1.x} ${h1.y} Q ${cx} ${cy} ${h2.x} ${h2.y}"
+                  fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.35" ${dashAttr}/>
+            <!-- Cappucci isolanti alle estremità -->
+            <circle cx="${h1.x}" cy="${h1.y}" r="5.5" fill="${darkColor}" stroke="#ffffff" stroke-width="1.5"/>
+            <circle cx="${h2.x}" cy="${h2.y}" r="5.5" fill="${darkColor}" stroke="#ffffff" stroke-width="1.5"/>
+          </g>
+        `;
+      }
+
+      function renderTargetBadge(holeId, letter, fillHex, strokeHex) {
+        const h = HOLE_MAP[holeId];
+        if (!h) return '';
+        return `
+          <g pointer-events="none">
+            <circle class="target-pulse" cx="${h.x}" cy="${h.y}" r="14.5" fill="none" stroke="${fillHex}" stroke-width="2"/>
+            <circle cx="${h.x}" cy="${h.y}" r="11.5" fill="${fillHex}" stroke="#ffffff" stroke-width="2"/>
+            <text x="${h.x}" y="${h.y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff" font-family="Inter, sans-serif">${letter}</text>
+          </g>
+        `;
+      }
+
+      function renderInternalTraces(q) {
+        const activeWires = [...q.wires];
+        if (state.selectedStart && state.selectedEnd) {
+          activeWires.push({ from: state.selectedStart, to: state.selectedEnd });
+        }
+        const comp = computeComponents(activeWires);
+        const rootA = comp[q.pointA];
+        const rootB = comp[q.pointB];
+        const connected = rootA === rootB;
+
+        const groupsA = new Set();
+        const groupsB = new Set();
+
+        HOLES.forEach((h) => {
+          if (comp[h.id] === rootA) groupsA.add(h.group);
+          else if (comp[h.id] === rootB) groupsB.add(h.group);
+        });
+
+        const out = ['<g pointer-events="none" opacity="0.34">'];
+
+        function drawGroupHighlight(groupKey, color) {
+          if (groupKey.startsWith('RAIL_')) {
+            const rail = groupKey.replace('RAIL_', '');
+            const x = COL_X[rail];
+            out.push(`<rect x="${x - 8}" y="${getRowY(1) - 8}" width="16" height="${getRowY(NUM_ROWS) - getRowY(1) + 16}" rx="6" fill="${color}"/>`);
+          } else if (groupKey.startsWith('STRIP_')) {
+            const [, rowStr, side] = groupKey.split('_');
+            const y = getRowY(Number(rowStr));
+            const x1 = side === 'LEFT' ? COL_X['a'] : COL_X['f'];
+            const x2 = side === 'LEFT' ? COL_X['e'] : COL_X['j'];
+            out.push(`<rect x="${x1 - 8}" y="${y - 8}" width="${x2 - x1 + 16}" height="16" rx="6" fill="${color}"/>`);
+          }
+        }
+
+        groupsA.forEach((g) => drawGroupHighlight(g, connected ? '#10b981' : '#f59e0b'));
+        if (!connected) {
+          groupsB.forEach((g) => drawGroupHighlight(g, '#8b5cf6'));
+        }
+
+        out.push('</g>');
+        return out.join('');
+      }
+
+      /* =========================================================================
+       * 8. AGGIORNAMENTO INTERFACCIA (SIDEBAR, CONTROLLI, FEEDBACK)
+       * ========================================================================= */
+      function renderSidebar() {
+        const lvl = state.currentLevel;
+        const meta = LEVEL_META[lvl];
+
+        document.getElementById('badge-level').textContent = meta.title;
+        document.getElementById('question-counter').textContent = `Sfida ${state.questionIndex + 1} / ${QUESTIONS_PER_LEVEL}`;
+
+        const completedCount = state.results.filter((r) => r === 'correct').length;
+        const pct = Math.round((completedCount / QUESTIONS_PER_LEVEL) * 100);
+        document.getElementById('level-progress-pct').textContent = `${pct}%`;
+
+        // Griglia 5x3
+        const grid = document.getElementById('progress-grid');
+        grid.innerHTML = state.results
+          .map((res, idx) => {
+            const isCurrent = idx === state.questionIndex;
+            let cls = 'bg-slate-100 text-slate-500 border-slate-200';
+            let content = `<span>${idx + 1}</span>`;
+            let titleAttr = `Sfida ${idx + 1}`;
+            if (res === 'correct') {
+              cls = 'bg-emerald-500 text-white border-emerald-600';
+              titleAttr = `Sfida ${idx + 1} · Completata`;
+            } else if (res === 'wrong') {
+              cls = 'bg-indigo-100 text-indigo-800 border-indigo-300';
+              titleAttr = `Sfida ${idx + 1} · Svista`;
+            } else if (res === 'deferred') {
+              cls = 'bg-slate-100 text-slate-800 border-slate-400 border-dashed';
+              content = `<span class="inline-flex items-center gap-0.5">${idx + 1}<svg class="w-2.5 h-2.5 text-slate-700 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="6,1.5 11,10.5 1,10.5"/></svg></span>`;
+              titleAttr = `Sfida ${idx + 1} · Lasciata in sospeso`;
+            }
+            if (isCurrent) {
+              cls += ' ring-2 ring-indigo-500 ring-offset-1 font-extrabold';
+            }
+            const isNavigable = (res === null || res === 'deferred') && !isCurrent && !state.answered;
+            if (isNavigable) {
+              cls += ' cursor-pointer hover:bg-slate-200 hover:border-slate-500 transition';
+              titleAttr += res === 'deferred' ? ' · Clicca per riprendere subito' : ' · Clicca per aprire questa sfida';
+              return `<button type="button" data-jump-question="${idx}" title="${titleAttr}" class="h-7 w-full rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</button>`;
+            }
+            return `<div title="${titleAttr}" class="h-7 rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</div>`;
+          })
+          .join('');
+
+        // Punteggio e cuori
+        document.getElementById('score-display').textContent = `${state.score} pt`;
+
+        const maxM = Number(appSettings.maxMistakes) || 3;
+        const remaining = Math.max(0, maxM - state.mistakesInLevel);
+        const heartsHtml =
+          '❤️'.repeat(remaining) +
+          `<span class="opacity-30">${'🤍'.repeat(Math.max(0, maxM - remaining))}</span>`;
+        document.getElementById('hearts-display').innerHTML = heartsHtml;
+
+        // Roadmap 3 livelli
+        const roadmap = document.getElementById('levels-roadmap');
+        roadmap.innerHTML = [1, 2, 3]
+          .map((l) => {
+            const m = LEVEL_META[l];
+            const stat = state.levelStats[l];
+            const isActive = l === state.currentLevel;
+            const isDone = Boolean(stat);
+
+            let statusTag = '<span class="text-[11px] text-slate-400">In programma</span>';
+            if (isDone) {
+              statusTag = `<button type="button" data-open-level-cert="${l}" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">📜 Attestato</button>`;
+            } else if (isActive) {
+              statusTag = '<span class="text-[11px] font-bold text-indigo-600">In corso</span>';
+            }
+
+            return `
+              <div class="rounded-xl border p-2.5 ${
+                isActive
+                  ? 'border-indigo-300 bg-indigo-50/50'
+                  : isDone
+                  ? 'border-emerald-200 bg-emerald-50/40'
+                  : 'border-slate-200/80 bg-slate-50/50'
+              }">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-slate-800">Livello ${l} · ${m.shortName}</div>
+                  ${statusTag}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1 leading-snug">${m.description}</p>
+              </div>
+            `;
+          })
+          .join('');
+
+        // Pulsante diploma finale nella sidebar se tutti e 3 i livelli sono completi
+        const allDone = state.levelStats[1] && state.levelStats[2] && state.levelStats[3];
+        const btnFinalSide = document.getElementById('btn-final-cert-sidebar');
+        if (allDone) {
+          btnFinalSide.classList.remove('hidden');
+        } else {
+          btnFinalSide.classList.add('hidden');
+        }
+      }
+
+      function renderRightPanel() {
+        const q = state.questions[state.questionIndex];
+        if (!q) return;
+
+        // Coordinate testuali
+        const coordsBox = document.getElementById('coords-box');
+        coordsBox.style.display = appSettings.showCoordsText ? 'grid' : 'none';
+        document.getElementById('coord-a-label').textContent = HOLE_MAP[q.pointA].shortLabel;
+        document.getElementById('coord-b-label').textContent = HOLE_MAP[q.pointB].shortLabel;
+
+        // Contatore ponticelli blu
+        const statsPill = document.getElementById('board-stats-pill');
+        statsPill.style.display = appSettings.showWireCount ? 'inline-flex' : 'none';
+        const nWires = q.wires.length;
+        document.getElementById('existing-wires-count').textContent =
+          nWires === 1 ? '1 ponticello presente' : `${nWires} ponticelli presenti`;
+
+        // Promemoria breadboard
+        const hintBanner = document.getElementById('board-hint-banner');
+        hintBanner.style.display = appSettings.showBoardHint ? 'flex' : 'none';
+
+        // Slot estremi filo utente
+        const slotStart = document.getElementById('slot-start');
+        const slotStartVal = document.getElementById('slot-start-val');
+        const slotEnd = document.getElementById('slot-end');
+        const slotEndVal = document.getElementById('slot-end-val');
+        const btnClear = document.getElementById('btn-clear-wire');
+        const btnVerify = document.getElementById('btn-verify');
+        const btnDefer = document.getElementById('btn-defer');
+        const btnNext = document.getElementById('btn-next');
+        const guide = document.getElementById('selection-guide');
+
+        if (state.selectedStart) {
+          slotStart.className = 'rounded-lg border border-emerald-400 bg-emerald-50/70 px-2.5 py-2 text-center';
+          slotStartVal.className = 'font-mono-code text-sm font-extrabold text-emerald-800 mt-0.5';
+          slotStartVal.textContent = HOLE_MAP[state.selectedStart].shortLabel;
+        } else {
+          slotStart.className = 'rounded-lg border border-dashed border-slate-300 bg-white px-2.5 py-2 text-center';
+          slotStartVal.className = 'font-mono-code text-sm font-bold text-slate-400 mt-0.5';
+          slotStartVal.textContent = 'Clicca foro';
+        }
+
+        if (state.selectedEnd) {
+          slotEnd.className = 'rounded-lg border border-emerald-400 bg-emerald-50/70 px-2.5 py-2 text-center';
+          slotEndVal.className = 'font-mono-code text-sm font-extrabold text-emerald-800 mt-0.5';
+          slotEndVal.textContent = HOLE_MAP[state.selectedEnd].shortLabel;
+        } else {
+          slotEnd.className = 'rounded-lg border border-dashed border-slate-300 bg-white px-2.5 py-2 text-center';
+          slotEndVal.className = 'font-mono-code text-sm font-bold text-slate-400 mt-0.5';
+          slotEndVal.textContent = state.selectedStart ? 'Clicca 2° foro' : 'In attesa';
+        }
+
+        btnClear.disabled = state.answered || (!state.selectedStart && !state.selectedEnd);
+        btnVerify.disabled = state.answered || !(state.selectedStart && state.selectedEnd);
+
+        const unresolvedCount = state.results.filter(
+          (r) => r === null || r === 'deferred'
+        ).length;
+        const deferredCount = state.results.filter((r) => r === 'deferred').length;
+
+        if (!appSettings.allowDeferQuestions || state.answered) {
+          btnDefer.classList.add('hidden');
+        } else {
+          btnDefer.classList.remove('hidden');
+          if (unresolvedCount <= 1) {
+            btnDefer.disabled = true;
+            btnDefer.innerHTML = '<span>⏳ Ultima sfida rimasta del livello</span>';
+          } else {
+            btnDefer.disabled = false;
+            const extra = deferredCount > 0 ? ` · ${deferredCount} in coda` : '';
+            btnDefer.innerHTML = `<span class="inline-flex items-center gap-1.5"><svg class="w-3 h-3 text-slate-600 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="6,1.5 11,10.5 1,10.5"/></svg> Lascia in sospeso${extra}</span>`;
+          }
+        }
+
+        if (state.answered) {
+          btnVerify.classList.add('hidden');
+          btnNext.classList.remove('hidden');
+          const maxM = Number(appSettings.maxMistakes) || 3;
+          const nextLabel = document.getElementById('btn-next-label');
+          if (state.mistakesInLevel >= maxM) {
+            nextLabel.textContent = 'Ricomincia il livello';
+          } else if (findNextUnresolvedIndex(state.questionIndex) === -1 && state.lastOutcome === 'correct') {
+            nextLabel.textContent = 'Vedi attestato livello';
+          } else {
+            nextLabel.textContent = 'Prossima sfida';
+          }
+          guide.textContent = 'Osserva la breadboard per analizzare il percorso elettrico.';
+        } else {
+          btnVerify.classList.remove('hidden');
+          btnNext.classList.add('hidden');
+          if (!state.selectedStart) {
+            guide.innerHTML = '1. Fai clic su un primo foro libero della breadboard.<br>2. Fai clic su un secondo foro per tendere il ponte.';
+          } else if (!state.selectedEnd) {
+            guide.innerHTML = 'Ottimo! Ora fai clic su un <strong>secondo foro libero</strong> (diverso da A e B) per completare il ponte.';
+          } else {
+            guide.innerHTML = 'Ponte pronto: premi <strong>Verifica collegamento</strong> oppure clicca su un altro foro per spostare il secondo estremo.';
+          }
+        }
+      }
+
+      function renderFeedbackBox() {
+        const box = document.getElementById('feedback-box');
+        const icon = document.getElementById('feedback-icon');
+        const title = document.getElementById('feedback-title');
+        const body = document.getElementById('feedback-body');
+        const example = document.getElementById('feedback-example');
+
+        if (!state.answered) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        box.classList.remove('hidden');
+        example.classList.add('hidden');
+
+        const q = state.questions[state.questionIndex];
+        const u1 = state.selectedStart ? HOLE_MAP[state.selectedStart].shortLabel : null;
+        const u2 = state.selectedEnd ? HOLE_MAP[state.selectedEnd].shortLabel : null;
+        const aLbl = HOLE_MAP[q.pointA].shortLabel;
+        const bLbl = HOLE_MAP[q.pointB].shortLabel;
+
+        if (state.lastOutcome === 'correct') {
+          box.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-xs text-emerald-900 space-y-2';
+          icon.textContent = '✅';
+          title.textContent = 'Collegamento indiretto riuscito!';
+          body.innerHTML = `Il tuo ponte <strong>${u1} → ${u2}</strong> unisce i nodi elettrici di <strong>A (${aLbl})</strong> e <strong>B (${bLbl})</strong> senza collegarli direttamente.`;
+        } else {
+          // Palette gentile indaco/azzurra — MAI rosso
+          box.className = 'rounded-2xl border border-indigo-200 bg-indigo-50/90 p-3.5 text-xs text-indigo-950 space-y-2';
+          icon.textContent = state.lastOutcome === 'time_expired' ? '⏱️' : '💡';
+
+          if (state.lastOutcome === 'time_expired') {
+            title.textContent = 'Tempo scaduto per questa sfida';
+            body.innerHTML = `Il cronometro è arrivato a zero prima della verifica. Nessun problema: osserva le piste illuminate a raggi X per vedere come collegare indirettamente <strong>A (${aLbl})</strong> e <strong>B (${bLbl})</strong>.`;
+          } else if (state.lastOutcome === 'direct_forbidden') {
+            title.textContent = 'Quasi! Hai toccato direttamente A o B';
+            body.innerHTML = `Il ponte <strong>${u1} → ${u2}</strong> tocca direttamente un punto target. Prova invece a collegarti a un altro foro della stessa pista interna (o a un ponticello blu già unito ad A o B).`;
+          } else {
+            title.textContent = 'Ancora isolati: riproviamo insieme';
+            body.innerHTML = `Con il ponte <strong>${u1} → ${u2}</strong>, i punti <strong>A (${aLbl})</strong> e <strong>B (${bLbl})</strong> restano su due nodi separati. Osserva le piste illuminate a raggi X per vedere dove arriva ciascun nodo.`;
+          }
+
+          if (appSettings.showExampleOnError && q.sampleSolution) {
+            const [ex1, ex2] = q.sampleSolution;
+            example.classList.remove('hidden');
+            example.innerHTML = `<strong>Esempio valido (tratteggiato):</strong> collegare <strong>${HOLE_MAP[ex1].shortLabel}</strong> e <strong>${HOLE_MAP[ex2].shortLabel}</strong>.`;
+          }
+
+          const maxM = Number(appSettings.maxMistakes) || 3;
+          if (state.mistakesInLevel >= maxM) {
+            body.innerHTML += `<br><br><span class="font-semibold text-indigo-800">Hai raggiunto ${maxM} sviste in questo livello: al prossimo clic ripartirai con calma dalla sfida 1.</span>`;
+          }
+        }
+      }
+
+      function renderTimerBadge() {
+        const pill = document.getElementById('question-timer-pill');
+        const textEl = document.getElementById('question-timer-text');
+        if (!pill || !textEl) return;
+
+        if (!appSettings.timedMode) {
+          pill.classList.add('hidden');
+          return;
+        }
+
+        pill.classList.remove('hidden');
+        const sec = Math.max(0, state.timerRemaining);
+        textEl.textContent = `${sec}s`;
+
+        if (!state.answered && sec <= 10) {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold font-mono-code';
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold font-mono-code';
+        }
+      }
+
+      function stopQuestionTimer() {
+        if (state.timerIntervalId !== null) {
+          clearInterval(state.timerIntervalId);
+          state.timerIntervalId = null;
+        }
+      }
+
+      function startQuestionTimer() {
+        stopQuestionTimer();
+        const total = Number(appSettings.timerSeconds) || 45;
+        state.timerRemaining = total;
+        renderTimerBadge();
+
+        if (!appSettings.timedMode || state.answered) return;
+
+        state.timerIntervalId = setInterval(() => {
+          // Metti in pausa il timer se c'è una modale aperta
+          const anyModalOpen = ['modal-rules', 'modal-settings', 'modal-certificate'].some(
+            (id) => !document.getElementById(id).classList.contains('hidden')
+          );
+          if (anyModalOpen || state.answered || !appSettings.timedMode) return;
+
+          state.timerRemaining -= 1;
+          renderTimerBadge();
+
+          if (state.timerRemaining <= 0) {
+            stopQuestionTimer();
+            handleTimeExpired();
+          }
+        }, 1000);
+      }
+
+      function handleTimeExpired() {
+        if (state.answered) return;
+        state.answered = true;
+        state.lastOutcome = 'time_expired';
+        state.results[state.questionIndex] = 'wrong';
+        state.mistakesInLevel += 1;
+        playTone('gentle_hint');
+        refreshAllUI();
+      }
+
+      function refreshAllUI() {
+        renderSidebar();
+        renderRightPanel();
+        renderFeedbackBox();
+        renderBreadboard();
+        renderTimerBadge();
+      }
+
+      /* =========================================================================
+       * 9. LOGICA DI INTERAZIONE E VERIFICA RISPOSTA
+       * ========================================================================= */
+      function handleHoleClick(holeId) {
+        if (state.answered) return;
+        const q = state.questions[state.questionIndex];
+        if (!q || !HOLE_MAP[holeId]) return;
+
+        // Ignora fori già occupati da fili blu
+        const occupiedBlue = getOccupiedSet(q.wires);
+        if (occupiedBlue.has(holeId)) return;
+
+        // Se l'utente clicca proprio A o B, diamo un feedback gentile immediato
+        // oppure permettiamo comunque di selezionarlo solo per spiegare la regola?
+        // Meglio impedire l'inserimento diretto con un avviso gentile oppure lasciarlo selezionare
+        // e spiegarlo in verifica: lasciarlo selezionare rende ancora più chiaro l'apprendimento!
+        playTone('click');
+
+        if (!state.selectedStart) {
+          state.selectedStart = holeId;
+        } else if (state.selectedStart === holeId) {
+          // Deseleziona se riclicca lo stesso foro
+          state.selectedStart = null;
+        } else if (!state.selectedEnd) {
+          state.selectedEnd = holeId;
+        } else {
+          // Se entrambi già scelti, sostituisce il secondo estremo (o ricomincia se uguale al primo)
+          if (holeId === state.selectedEnd) {
+            state.selectedEnd = null;
+          } else {
+            state.selectedEnd = holeId;
+          }
+        }
+
+        refreshAllUI();
+      }
+
+      function clearUserWire() {
+        if (state.answered) return;
+        state.selectedStart = null;
+        state.selectedEnd = null;
+        playTone('click');
+        refreshAllUI();
+      }
+
+      function findNextUnresolvedIndex(fromIdx) {
+        // 1) Prima cerca sfide mai viste (null) in avanti dalla posizione corrente
+        for (let offset = 1; offset <= QUESTIONS_PER_LEVEL; offset++) {
+          const idx = (fromIdx + offset) % QUESTIONS_PER_LEVEL;
+          if (state.results[idx] === null) return idx;
+        }
+        // 2) Poi ripropone in ordine le sfide lasciate in sospeso ('deferred')
+        for (let offset = 1; offset <= QUESTIONS_PER_LEVEL; offset++) {
+          const idx = (fromIdx + offset) % QUESTIONS_PER_LEVEL;
+          if (state.results[idx] === 'deferred') return idx;
+        }
+        return -1;
+      }
+
+      function deferCurrentQuestion() {
+        if (state.answered || !appSettings.allowDeferQuestions) return;
+        const unresolvedCount = state.results.filter(
+          (r) => r === null || r === 'deferred'
+        ).length;
+        if (unresolvedCount <= 1) return;
+
+        state.results[state.questionIndex] = 'deferred';
+        const nextIdx = findNextUnresolvedIndex(state.questionIndex);
+        if (nextIdx === -1 || nextIdx === state.questionIndex) return;
+
+        state.questionIndex = nextIdx;
+        state.selectedStart = null;
+        state.selectedEnd = null;
+        state.answered = false;
+        state.lastOutcome = null;
+        playTone('click');
+        startQuestionTimer();
+        refreshAllUI();
+      }
+
+      function jumpToQuestion(targetIdx) {
+        if (state.answered) return;
+        if (targetIdx < 0 || targetIdx >= QUESTIONS_PER_LEVEL) return;
+        const targetStatus = state.results[targetIdx];
+        if ((targetStatus !== null && targetStatus !== 'deferred') || targetIdx === state.questionIndex) return;
+
+        // Se si passa a un'altra domanda senza aver completato quella corrente (e l'opzione è attiva), la segniamo in sospeso
+        if (appSettings.allowDeferQuestions && state.results[state.questionIndex] === null) {
+          state.results[state.questionIndex] = 'deferred';
+        }
+
+        state.questionIndex = targetIdx;
+        state.selectedStart = null;
+        state.selectedEnd = null;
+        state.answered = false;
+        state.lastOutcome = null;
+        playTone('click');
+        startQuestionTimer();
+        refreshAllUI();
+      }
+
+      /**
+       * Verifica il ponte verde inserito dall'utente:
+       * 1) Controlla che siano stati selezionati entrambi gli estremi;
+       * 2) Verifica la regola del collegamento indiretto (nessun estremo su A o B);
+       * 3) Verifica la continuità elettrica tra A e B tramite piste interne + fili blu + ponte utente.
+       */
+      function verifyUserWire() {
+        if (state.answered) return;
+        if (!state.selectedStart || !state.selectedEnd) return;
+
+        const q = state.questions[state.questionIndex];
+        if (!q) return;
+
+        stopQuestionTimer();
+
+        const u1 = state.selectedStart;
+        const u2 = state.selectedEnd;
+        const touchesDirect =
+          u1 === q.pointA || u1 === q.pointB || u2 === q.pointA || u2 === q.pointB;
+
+        const testWires = [...q.wires, { from: u1, to: u2 }];
+        const connected = areConnected(q.pointA, q.pointB, testWires);
+
+        state.answered = true;
+
+        if (!touchesDirect && connected) {
+          state.lastOutcome = 'correct';
+          state.results[state.questionIndex] = 'correct';
+          const levelBonus = state.currentLevel * 10;
+          state.score += 100 + levelBonus;
+          playTone('success');
+        } else {
+          state.lastOutcome = touchesDirect ? 'direct_forbidden' : 'still_isolated';
+          state.results[state.questionIndex] = 'wrong';
+          state.mistakesInLevel += 1;
+          playTone('gentle_hint');
+        }
+
+        refreshAllUI();
+      }
+
+      function nextStep() {
+        if (!state.answered) return;
+        const maxM = Number(appSettings.maxMistakes) || 3;
+
+        // Se ha esaurito i tentativi del livello -> riparte da sfida 1 del livello corrente
+        if (state.mistakesInLevel >= maxM) {
+          startLevel(state.currentLevel);
+          return;
+        }
+
+        // Cerca la prossima sfida non ancora affrontata o lasciata in sospeso
+        const nextIdx = findNextUnresolvedIndex(state.questionIndex);
+
+        // Se non restano sfide aperte e l'ultima risposta è corretta -> Attestato!
+        if (nextIdx === -1 && state.lastOutcome === 'correct') {
+          completeCurrentLevel();
+          return;
+        }
+
+        if (nextIdx !== -1) {
+          state.questionIndex = nextIdx;
+          state.selectedStart = null;
+          state.selectedEnd = null;
+          state.answered = false;
+          state.lastOutcome = null;
+          startQuestionTimer();
+          refreshAllUI();
+        } else {
+          // Era sull'ultima sfida rimasta e l'ha sbagliata senza raggiungere maxMistakes:
+          // rigeneriamo una sfida sostitutiva per completare tutte e 15 le prove
+          state.questions[state.questionIndex] = generateSingleQuestion(state.currentLevel, state.questionIndex);
+          state.results[state.questionIndex] = null;
+          state.selectedStart = null;
+          state.selectedEnd = null;
+          state.answered = false;
+          state.lastOutcome = null;
+          startQuestionTimer();
+          refreshAllUI();
+        }
+      }
+
+      function startLevel(level) {
+        state.currentLevel = level;
+        state.questionIndex = 0;
+        state.questions = generateLevelQuestions(level);
+        state.results = Array(QUESTIONS_PER_LEVEL).fill(null);
+        state.mistakesInLevel = 0;
+        state.selectedStart = null;
+        state.selectedEnd = null;
+        state.answered = false;
+        state.lastOutcome = null;
+        state.levelStartTime = Date.now();
+        startQuestionTimer();
+        refreshAllUI();
+      }
+
+      function completeCurrentLevel() {
+        stopQuestionTimer();
+        const lvl = state.currentLevel;
+        const elapsedSec = Math.max(1, Math.round((Date.now() - state.levelStartTime) / 1000));
+        const totalAttempts = QUESTIONS_PER_LEVEL + state.mistakesInLevel;
+        const accuracy = Math.round((QUESTIONS_PER_LEVEL / totalAttempts) * 100);
+
+        state.levelStats[lvl] = {
+          level: lvl,
+          score: state.score,
+          mistakes: state.mistakesInLevel,
+          accuracy,
+          elapsedSec,
+          dateStr: new Date().toLocaleDateString('it-IT'),
+          code: `BBC-L${lvl}-${Math.floor(1000 + Math.random() * 9000)}`
+        };
+
+        playTone('level_up');
+        refreshAllUI();
+
+        if (lvl === 3) {
+          openCertificateModal('final', 3);
+        } else {
+          openCertificateModal('level', lvl);
+        }
+      }
+
+      /* =========================================================================
+       * 10. ATTESTATI DI FINE LIVELLO E FINE PERCORSO (RENDER, PNG E STAMPA)
+       * ========================================================================= */
+      function formatDuration(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return m > 0 ? `${m}m ${s}s` : `${s}s`;
+      }
+
+      function openCertificateModal(mode, levelNum) {
+        state.certViewMode = mode;
+        state.certViewLevel = levelNum;
+
+        const switcher = document.getElementById('cert-switcher');
+        const allThreeDone = Boolean(state.levelStats[1] && state.levelStats[2] && state.levelStats[3]);
+
+        if (allThreeDone) {
+          switcher.classList.remove('hidden');
+        } else {
+          switcher.classList.add('hidden');
+        }
+
+        const inputName = document.getElementById('cert-student-input');
+        inputName.value = suiteSettings.studentName || '';
+
+        renderCertificateContent();
+        document.getElementById('modal-certificate').classList.remove('hidden');
+      }
+
+      function renderCertificateContent() {
+        const mode = state.certViewMode;
+        const lvl = state.certViewLevel;
+        const studentName = (suiteSettings.studentName || '').trim() || 'Studente / Studentessa';
+
+        const printArea = document.getElementById('cert-print-area');
+        const innerBorder = document.getElementById('cert-inner-border');
+        const suiteTag = document.getElementById('cert-suite-tag');
+        const title = document.getElementById('cert-title');
+        const subtitle = document.getElementById('cert-subtitle');
+        const seal = document.getElementById('cert-seal');
+        const sealMain = document.getElementById('cert-seal-main');
+        const displayName = document.getElementById('cert-display-name');
+        const description = document.getElementById('cert-description');
+        const metrics = document.getElementById('cert-metrics');
+        const skills = document.getElementById('cert-skills');
+        const dateEl = document.getElementById('cert-date');
+        const codeEl = document.getElementById('cert-code');
+        const btnContinue = document.getElementById('btn-cert-continue');
+        const tabFinal = document.getElementById('btn-cert-tab-final');
+        const tabLvl3 = document.getElementById('btn-cert-tab-lvl3');
+
+        displayName.textContent = studentName;
+
+        if (mode === 'final') {
+          tabFinal.className = 'px-2.5 py-1 rounded-md bg-white text-amber-800 shadow-sm';
+          tabLvl3.className = 'px-2.5 py-1 rounded-md text-slate-600';
+
+          printArea.className = 'max-w-3xl mx-auto bg-white rounded-2xl border-4 border-amber-500 p-6 sm:p-8 shadow-md relative overflow-hidden';
+          innerBorder.className = 'border border-amber-200 rounded-xl p-5 sm:p-7 space-y-5 relative';
+          suiteTag.className = 'text-[11px] font-extrabold uppercase tracking-widest text-amber-700';
+          title.textContent = 'Diploma di Completamento Percorso';
+          subtitle.textContent = 'Breadboard Connector — Padronanza dei collegamenti elettrici indiretti';
+          seal.className = 'w-16 h-16 rounded-2xl bg-amber-500 text-white flex flex-col items-center justify-center shadow-sm shrink-0';
+          sealMain.textContent = '🏆';
+          description.innerHTML =
+            'ha completato con successo tutti e <strong>3 i livelli (60 sfide)</strong> di progettazione di collegamenti elettrici indiretti su breadboard.';
+
+          const s1 = state.levelStats[1] || { mistakes: 0, elapsedSec: 0, accuracy: 100 };
+          const s2 = state.levelStats[2] || { mistakes: 0, elapsedSec: 0, accuracy: 100 };
+          const s3 = state.levelStats[3] || { mistakes: 0, elapsedSec: 0, accuracy: 100 };
+          const totMistakes = s1.mistakes + s2.mistakes + s3.mistakes;
+          const totTime = s1.elapsedSec + s2.elapsedSec + s3.elapsedSec;
+          const avgAcc = Math.round((s1.accuracy + s2.accuracy + s3.accuracy) / 3);
+
+          metrics.innerHTML = `
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-amber-800">Sfide risolte</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">60 / 60</div>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-amber-800">Punteggio totale</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">${state.score} pt</div>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-amber-800">Precisione media</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">${avgAcc}%</div>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-amber-800">Tempo totale</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">${formatDuration(totTime)}</div>
+            </div>
+          `;
+
+          skills.innerHTML = [
+            'Analisi topologica completa di strisce a–e, f–j e binari +/−',
+            'Progettazione di ponti indiretti su reti multi-nodo complesse',
+            `Gestione accurata delle connessioni (${totMistakes} sviste totali su 60 prove)`,
+            'Applicazione rigorosa della continuità elettrica senza cortocircuiti diretti'
+          ]
+            .map((sk) => `<li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">✓</span><span>${sk}</span></li>`)
+            .join('');
+
+          dateEl.textContent = new Date().toLocaleDateString('it-IT');
+          codeEl.textContent = state.finalCertCode;
+          btnContinue.textContent = 'Ricomincia nuovo percorso';
+        } else {
+          tabFinal.className = 'px-2.5 py-1 rounded-md text-slate-600';
+          tabLvl3.className = 'px-2.5 py-1 rounded-md bg-white text-indigo-800 shadow-sm';
+          tabLvl3.textContent = `Livello ${lvl}`;
+
+          const meta = LEVEL_META[lvl];
+          const stat = state.levelStats[lvl] || {
+            score: state.score,
+            mistakes: state.mistakesInLevel,
+            accuracy: 100,
+            elapsedSec: 30,
+            dateStr: new Date().toLocaleDateString('it-IT'),
+            code: `BBC-L${lvl}-0000`
+          };
+
+          const borderCol = lvl === 1 ? 'border-indigo-600' : lvl === 2 ? 'border-sky-600' : 'border-emerald-600';
+          const innerCol = lvl === 1 ? 'border-indigo-200' : lvl === 2 ? 'border-sky-200' : 'border-emerald-200';
+          const sealCol = lvl === 1 ? 'bg-indigo-600' : lvl === 2 ? 'bg-sky-600' : 'bg-emerald-600';
+
+          printArea.className = `max-w-3xl mx-auto bg-white rounded-2xl border-4 ${borderCol} p-6 sm:p-8 shadow-md relative overflow-hidden`;
+          innerBorder.className = `border ${innerCol} rounded-xl p-5 sm:p-7 space-y-5 relative`;
+          suiteTag.className = 'text-[11px] font-extrabold uppercase tracking-widest text-indigo-600';
+          title.textContent = `Attestato — ${meta.title}`;
+          subtitle.textContent = 'Breadboard Connector · Collegamenti elettrici indiretti';
+          seal.className = `w-16 h-16 rounded-2xl ${sealCol} text-white flex flex-col items-center justify-center shadow-sm shrink-0`;
+          sealMain.textContent = `L${lvl}`;
+          description.innerHTML = `ha completato con successo tutte le <strong>20 sfide del ${meta.title}</strong>, realizzando collegamenti elettrici indiretti validi su breadboard.`;
+
+          metrics.innerHTML = `
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">Sfide superate</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">20 / 20</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">Punteggio</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">${stat.score} pt</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">Precisione</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">${stat.accuracy}%</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">Tempo livello</div>
+              <div class="text-lg font-extrabold text-slate-900 mt-0.5">${formatDuration(stat.elapsedSec)}</div>
+            </div>
+          `;
+
+          skills.innerHTML = meta.skills
+            .map((sk) => `<li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>${sk}</span></li>`)
+            .join('');
+
+          dateEl.textContent = stat.dateStr;
+          codeEl.textContent = stat.code;
+
+          if (lvl < 3 && !state.levelStats[lvl + 1]) {
+            btnContinue.textContent = `Passa al Livello ${lvl + 1} →`;
+          } else if (lvl === 3 && state.levelStats[1] && state.levelStats[2]) {
+            btnContinue.textContent = 'Vedi Diploma Finale →';
+          } else {
+            btnContinue.textContent = 'Chiudi attestato';
+          }
+        }
+      }
+
+      function downloadCertificatePNG() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1400;
+        canvas.height = 990;
+        const ctx = canvas.getContext('2d');
+
+        const isFinal = state.certViewMode === 'final';
+        const lvl = state.certViewLevel;
+        const accent = isFinal ? '#d97706' : lvl === 1 ? '#4f46e5' : lvl === 2 ? '#0284c7' : '#059669';
+        const studentName = (suiteSettings.studentName || '').trim() || 'Studente / Studentessa';
+
+        // Sfondo bianco e cornici
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 1400, 990);
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 14;
+        ctx.strokeRect(36, 36, 1328, 918);
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(60, 60, 1280, 870);
+
+        // Intestazione
+        ctx.fillStyle = accent;
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.fillText('SUITE CIRCUITI E BREADBOARD · CERTIFICAZIONE DIDATTICA', 100, 130);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 50px Inter, sans-serif';
+        ctx.fillText(
+          isFinal ? 'Diploma di Completamento Percorso' : `Attestato — ${LEVEL_META[lvl].title}`,
+          100,
+          195
+        );
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 24px Inter, sans-serif';
+        ctx.fillText('Breadboard Connector — Collegamenti elettrici indiretti su breadboard', 100, 236);
+
+        // Nome studente centrato
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText('SI CERTIFICA CHE', 700, 340);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 54px Inter, sans-serif';
+        ctx.fillText(studentName, 700, 415);
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(320, 438);
+        ctx.lineTo(1080, 438);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 24px Inter, sans-serif';
+        ctx.fillText(
+          isFinal
+            ? 'ha completato con successo tutti e 3 i livelli (60 sfide) di collegamenti indiretti.'
+            : `ha completato con successo le 20 sfide del ${LEVEL_META[lvl].title}.`,
+          700,
+          495
+        );
+
+        // Riquadri metriche
+        const stat = state.levelStats[lvl] || {
+          score: state.score,
+          accuracy: 100,
+          elapsedSec: 30,
+          dateStr: new Date().toLocaleDateString('it-IT'),
+          code: `BBC-L${lvl}-0000`
+        };
+
+        const boxes = isFinal
+          ? [
+              ['SFIDE RISOLTE', '60 / 60'],
+              ['PUNTEGGIO', `${state.score} pt`],
+              ['LIVELLI', '3 / 3'],
+              ['STATO', 'Completato']
+            ]
+          : [
+              ['SFIDE RISOLTE', '20 / 20'],
+              ['PUNTEGGIO', `${stat.score} pt`],
+              ['PRECISIONE', `${stat.accuracy}%`],
+              ['TEMPO', formatDuration(stat.elapsedSec)]
+            ];
+
+        boxes.forEach((b, idx) => {
+          const bx = 100 + idx * 305;
+          const by = 560;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(bx, by, 280, 130);
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, 280, 130);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'bold 17px Inter, sans-serif';
+          ctx.fillText(b[0], bx + 140, by + 46);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 32px Inter, sans-serif';
+          ctx.fillText(b[1], bx + 140, by + 95);
+        });
+
+        // Piede
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 20px Inter, sans-serif';
+        ctx.fillText(`Data rilascio: ${new Date().toLocaleDateString('it-IT')}`, 100, 880);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(`Codice: ${isFinal ? state.finalCertCode : stat.code}`, 1300, 880);
+
+        const link = document.createElement('a');
+        link.download = isFinal
+          ? 'Attestato_Breadboard_Connector_Completo.png'
+          : `Attestato_Breadboard_Connector_Livello_${lvl}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+
+      /* =========================================================================
+       * 11. APPLICAZIONE IMPOSTAZIONI E COLLEGAMENTO EVENTI
+       * ========================================================================= */
+      function applySettingsToDOM() {
+        const html = document.documentElement;
+        html.classList.toggle('suite-large-text', suiteSettings.textSize === 'large');
+        html.classList.toggle('suite-high-contrast', Boolean(suiteSettings.highContrast));
+        html.classList.toggle('suite-reduce-motion', Boolean(suiteSettings.reduceMotion));
+
+        // Pulsante audio header
+        document.getElementById('audio-icon').textContent = suiteSettings.soundEnabled ? '🔊' : '🔇';
+        document.getElementById('audio-label').textContent = suiteSettings.soundEnabled ? 'Audio ON' : 'Audio OFF';
+
+        // Suggerimenti tastiera
+        document.querySelectorAll('.kbd-hint').forEach((el) => {
+          el.style.display = suiteSettings.showKbdHints ? 'inline-block' : 'none';
+        });
+        const kbdFooter = document.getElementById('kbd-footer');
+        if (kbdFooter) {
+          kbdFooter.style.display = suiteSettings.showKbdHints ? 'flex' : 'none';
+        }
+
+        // Sincronizza controlli modale impostazioni
+        document.getElementById('set-student-name').value = suiteSettings.studentName || '';
+        document.getElementById('set-sound').checked = Boolean(suiteSettings.soundEnabled);
+        document.getElementById('set-text-size').value = suiteSettings.textSize || 'normal';
+        document.getElementById('set-high-contrast').checked = Boolean(suiteSettings.highContrast);
+        document.getElementById('set-reduce-motion').checked = Boolean(suiteSettings.reduceMotion);
+        document.getElementById('set-kbd-hints').checked = Boolean(suiteSettings.showKbdHints);
+
+        document.getElementById('set-show-traces').checked = Boolean(appSettings.showTracesAfterAnswer);
+        document.getElementById('set-show-coords').checked = Boolean(appSettings.showCoordsText);
+        document.getElementById('set-show-wire-count').checked = Boolean(appSettings.showWireCount);
+        document.getElementById('set-show-hint').checked = Boolean(appSettings.showBoardHint);
+        document.getElementById('set-show-example').checked = Boolean(appSettings.showExampleOnError);
+        document.getElementById('set-allow-defer').checked = Boolean(appSettings.allowDeferQuestions);
+        document.getElementById('set-timed-mode').checked = Boolean(appSettings.timedMode);
+        document.getElementById('set-timer-seconds').value = String(appSettings.timerSeconds || 45);
+        document.getElementById('set-timer-duration-row').style.opacity = appSettings.timedMode ? '1' : '0.5';
+        document.getElementById('set-timer-seconds').disabled = !appSettings.timedMode;
+        document.getElementById('set-max-mistakes').value = String(appSettings.maxMistakes || 3);
+      }
+
+      function bindEvents() {
+        // Click sui fori della breadboard (event delegation)
+        document.getElementById('breadboard-svg').addEventListener('click', (e) => {
+          const g = e.target.closest('[data-hole-id]');
+          if (!g) return;
+          handleHoleClick(g.getAttribute('data-hole-id'));
+        });
+
+        // Pulsanti azione principali
+        document.getElementById('btn-clear-wire').addEventListener('click', clearUserWire);
+        document.getElementById('btn-verify').addEventListener('click', verifyUserWire);
+        document.getElementById('btn-defer').addEventListener('click', deferCurrentQuestion);
+        document.getElementById('btn-next').addEventListener('click', nextStep);
+
+        // Click diretto sui riquadri non ancora completati nella griglia 5x3
+        document.getElementById('progress-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-jump-question]');
+          if (!btn) return;
+          const targetIdx = Number(btn.getAttribute('data-jump-question'));
+          jumpToQuestion(targetIdx);
+        });
+
+        // Apertura modali Regole e Impostazioni
+        document.getElementById('btn-rules').addEventListener('click', () => {
+          document.getElementById('modal-rules').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-audio').addEventListener('click', () => {
+          suiteSettings.soundEnabled = !suiteSettings.soundEnabled;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          applySettingsToDOM();
+          if (suiteSettings.soundEnabled) playTone('click');
+        });
+
+        document.getElementById('btn-settings').addEventListener('click', () => {
+          applySettingsToDOM();
+          document.getElementById('modal-settings').classList.remove('hidden');
+        });
+
+        // Chiusura modali
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-close-modal');
+            document.getElementById(id).classList.add('hidden');
+          });
+        });
+
+        // Listener impostazioni comuni alla Suite
+        document.getElementById('set-student-name').addEventListener('input', (e) => {
+          suiteSettings.studentName = e.target.value;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+        });
+        document.getElementById('set-sound').addEventListener('change', (e) => {
+          suiteSettings.soundEnabled = e.target.checked;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          applySettingsToDOM();
+        });
+        document.getElementById('set-text-size').addEventListener('change', (e) => {
+          suiteSettings.textSize = e.target.value;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          applySettingsToDOM();
+        });
+        document.getElementById('set-high-contrast').addEventListener('change', (e) => {
+          suiteSettings.highContrast = e.target.checked;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          applySettingsToDOM();
+        });
+        document.getElementById('set-reduce-motion').addEventListener('change', (e) => {
+          suiteSettings.reduceMotion = e.target.checked;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          applySettingsToDOM();
+        });
+        document.getElementById('set-kbd-hints').addEventListener('change', (e) => {
+          suiteSettings.showKbdHints = e.target.checked;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          applySettingsToDOM();
+        });
+
+        // Listener impostazioni specifiche Breadboard Connector
+        document.getElementById('set-show-traces').addEventListener('change', (e) => {
+          appSettings.showTracesAfterAnswer = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+        document.getElementById('set-show-coords').addEventListener('change', (e) => {
+          appSettings.showCoordsText = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+        document.getElementById('set-show-wire-count').addEventListener('change', (e) => {
+          appSettings.showWireCount = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+        document.getElementById('set-show-hint').addEventListener('change', (e) => {
+          appSettings.showBoardHint = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+        document.getElementById('set-show-example').addEventListener('change', (e) => {
+          appSettings.showExampleOnError = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+        document.getElementById('set-allow-defer').addEventListener('change', (e) => {
+          appSettings.allowDeferQuestions = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+        document.getElementById('set-timed-mode').addEventListener('change', (e) => {
+          appSettings.timedMode = e.target.checked;
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          applySettingsToDOM();
+          if (appSettings.timedMode && !state.answered) {
+            startQuestionTimer();
+          } else {
+            stopQuestionTimer();
+            renderTimerBadge();
+          }
+        });
+        document.getElementById('set-timer-seconds').addEventListener('change', (e) => {
+          appSettings.timerSeconds = Number(e.target.value);
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          if (appSettings.timedMode && !state.answered) {
+            startQuestionTimer();
+          } else {
+            renderTimerBadge();
+          }
+        });
+        document.getElementById('set-max-mistakes').addEventListener('change', (e) => {
+          appSettings.maxMistakes = Number(e.target.value);
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          refreshAllUI();
+        });
+
+        document.getElementById('btn-reset-settings').addEventListener('click', () => {
+          suiteSettings = { ...DEFAULT_SUITE_SETTINGS };
+          appSettings = { ...DEFAULT_APP_SETTINGS };
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          saveSettings(APP_SETTINGS_KEY, appSettings);
+          stopQuestionTimer();
+          applySettingsToDOM();
+          refreshAllUI();
+        });
+
+        // Riapertura attestati dalla roadmap sinistra
+        document.getElementById('levels-roadmap').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-open-level-cert]');
+          if (!btn) return;
+          const lvl = Number(btn.getAttribute('data-open-level-cert'));
+          openCertificateModal('level', lvl);
+        });
+
+        document.getElementById('btn-final-cert-sidebar').addEventListener('click', () => {
+          openCertificateModal('final', 3);
+        });
+
+        // Controlli modale attestato
+        document.getElementById('cert-student-input').addEventListener('input', (e) => {
+          suiteSettings.studentName = e.target.value;
+          saveSettings(SUITE_SETTINGS_KEY, suiteSettings);
+          document.getElementById('set-student-name').value = suiteSettings.studentName;
+          renderCertificateContent();
+        });
+
+        document.getElementById('btn-cert-tab-final').addEventListener('click', () => {
+          state.certViewMode = 'final';
+          renderCertificateContent();
+        });
+
+        document.getElementById('btn-cert-tab-lvl3').addEventListener('click', () => {
+          state.certViewMode = 'level';
+          state.certViewLevel = 3;
+          renderCertificateContent();
+        });
+
+        document.getElementById('btn-download-png').addEventListener('click', downloadCertificatePNG);
+        document.getElementById('btn-print-cert').addEventListener('click', () => window.print());
+
+        document.getElementById('btn-cert-continue').addEventListener('click', () => {
+          const modal = document.getElementById('modal-certificate');
+          if (state.certViewMode === 'final') {
+            modal.classList.add('hidden');
+            state.score = 0;
+            state.levelStats = { 1: null, 2: null, 3: null };
+            state.finalCertCode = 'BBC-FINAL-' + Math.floor(1000 + Math.random() * 9000);
+            startLevel(1);
+          } else if (state.certViewLevel < 3 && !state.levelStats[state.certViewLevel + 1]) {
+            modal.classList.add('hidden');
+            startLevel(state.certViewLevel + 1);
+          } else if (state.certViewLevel === 3 && state.levelStats[1] && state.levelStats[2]) {
+            state.certViewMode = 'final';
+            renderCertificateContent();
+          } else {
+            modal.classList.add('hidden');
+          }
+        });
+
+        // Scorciatoie da tastiera (Esc e Invio)
+        document.addEventListener('keydown', (e) => {
+          const anyModalOpen = ['modal-rules', 'modal-settings', 'modal-certificate'].some(
+            (id) => !document.getElementById(id).classList.contains('hidden')
+          );
+
+          if (e.key === 'Escape') {
+            if (anyModalOpen) {
+              ['modal-rules', 'modal-settings', 'modal-certificate'].forEach((id) =>
+                document.getElementById(id).classList.add('hidden')
+              );
+            } else {
+              clearUserWire();
+            }
+            return;
+          }
+
+          if (e.key === 'Enter' && !anyModalOpen) {
+            e.preventDefault();
+            if (!state.answered) {
+              verifyUserWire();
+            } else {
+              nextStep();
+            }
+          }
+        });
+      }
+
+      /* =========================================================================
+       * 12. AVVIO APPLICAZIONE
+       * ========================================================================= */
+      window.addEventListener('DOMContentLoaded', () => {
+        applySettingsToDOM();
+        bindEvents();
+        startLevel(1);
+      });
+    })();
+  </script>
+</body>
+</html>

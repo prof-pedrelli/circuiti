@@ -2,7 +2,7 @@ import { header, levelBar, loadJSON } from "../../shared/js/ui.js";
 import { markDone } from "../../shared/js/progress.js";
 import { show, clear } from "../../shared/js/feedback.js";
 
-const APP_ID = "03-breadboard";
+const APP_ID = "08-schemi-elettrici";
 const $ = (id) => document.getElementById(id);
 let levels = [], current = 0;
 

@@ -1,5 +1,5 @@
 {
-  "title": "La breadboard",
+  "title": "Componenti base",
   "levels": [
     {
       "prompt": "Consegna del livello 1",
@@ -14,5 +14,5 @@
       "hint": "Suggerimento livello 3"
     }
   ],
-  "description": "Righe, colonne e binari di alimentazione: come sono collegati i fori."
+  "description": "Conduttori, isolanti e simboli dei componenti."
 }

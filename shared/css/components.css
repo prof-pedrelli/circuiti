@@ -21,3 +21,14 @@ main { max-width: 960px; margin: 0 auto; padding: 20px; }
 .level-dot.locked { opacity: .4; cursor: not-allowed; }
 .badge { font-size: .75rem; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 999px; }
 .badge.soon { background: #f1f5f9; color: var(--muted); }
+
+/* Layout a tre fasce delle app esistenti: avanzamento | area di lavoro | domanda e risposte */
+.layout-3col { display: grid; grid-template-columns: 1fr; gap: var(--gap); align-items: start; }
+@media (min-width: 1024px) { .layout-3col { grid-template-columns: 3fr 5fr 4fr; } }
+
+/* Preferenze comuni alla suite (stessi nomi di classe delle app esistenti) */
+html.suite-font-large { font-size: 112%; }
+html.suite-reduced-motion *, html.suite-reduced-motion *::before, html.suite-reduced-motion *::after { animation: none !important; transition: none !important; }
+html.suite-high-contrast body { background: #e2e8f0; color: #0f172a; }
+html.suite-high-contrast .card { border: 1px solid #64748b; }
+html.suite-hide-shortcuts kbd, html.suite-hide-shortcuts .shortcuts-bar { display: none !important; }
