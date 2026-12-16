@@ -1,0 +1,13 @@
+{
+  "name": "circuiti",
+  "private": true,
+  "description": "Suite di app didattiche sui circuiti. npm serve solo per ricompilare CSS e font (npm run build).",
+  "scripts": {
+    "build": "tailwindcss -c tools/tailwind.config.js -i tools/tailwind.input.css -o shared/css/tailwind.css --minify && node tools/copy-fonts.js"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.0.0",
+    "@fontsource/jetbrains-mono": "^5.0.0",
+    "tailwindcss": "^3.4.0"
+  }
+}

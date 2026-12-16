@@ -46,3 +46,16 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 - Impostazioni di suite in localStorage alla chiave `circuit_suite_common_settings_v1`; impostazioni di app a `circuit_suite_app_<nome>_v1`.
 - Layout a tre fasce (avanzamento | area di lavoro | domanda), livelli da 20 domande, tetto di sviste per livello, attestato di livello e di fine percorso.
 - Nota: le due app usano nomi di campo diversi per le stesse opzioni (`fontScale`/`textSize`, `reducedMotion`/`reduceMotion`, `showShortcuts`/`showKbdHints`); `shared/js/settings.js` li legge e li scrive entrambi.
+
+
+## Struttura condivisa (ramo `uniformare-app`)
+
+Le app 01 e 02 usano lo stesso guscio:
+
+- `apps/<app>/index.html` — pagina minima con `<div id="suite-root">`
+- `apps/<app>/app.js` — motore dell'app e oggetto `APP` (testi, livelli, ganci)
+- `shared/js/suite-shell.js` — barra laterale, livelli, sfide in sospeso, impostazioni, attestati, audio
+- `shared/js/breadboard.js` — disegno comune della breadboard
+- `shared/css/suite.css` — stile comune; `tailwind.css` e `fonts.css` sono **generati**
+
+Se aggiungi classi Tailwind nuove, rigenera il CSS: `npm install` (una volta) e `npm run build`.
