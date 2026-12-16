@@ -9,6 +9,13 @@
 'use strict';
 
 const QUESTIONS_PER_LEVEL = 20;
+const LEVEL_IDS = Object.keys(APP.levelMeta).map(Number).sort((a, b) => a - b);
+const NUM_LEVELS = LEVEL_IDS.length;
+const TOTAL_QUESTIONS = NUM_LEVELS * QUESTIONS_PER_LEVEL;
+const LEVEL_BORDER = ['border-indigo-600', 'border-sky-600', 'border-emerald-600', 'border-violet-600'];
+const LEVEL_INNER = ['border-indigo-200', 'border-sky-200', 'border-emerald-200', 'border-violet-200'];
+const LEVEL_SEAL = ['bg-indigo-600', 'bg-sky-600', 'bg-emerald-600', 'bg-violet-600'];
+const LEVEL_HEX = ['#4f46e5', '#0284c7', '#059669', '#7c3aed'];
 const SUITE_SETTINGS_KEY = 'circuit_suite_common_settings_v1';
 
 const DEFAULT_SUITE_SETTINGS = {
@@ -79,7 +86,8 @@ const state = {
   answered: false,
   lastOutcome: null,
   levelStartTime: Date.now(),
-  levelStats: { 1: null, 2: null, 3: null },
+  levelStats: Object.fromEntries(LEVEL_IDS.map((l) => [l, null])),
+  seenIntros: new Set(),
   finalCertCode: newFinalCode(),
   certViewMode: 'level',
   certViewLevel: 1
@@ -297,7 +305,7 @@ function buildPage() {
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
           <div>
             <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600">Obiettivo della sfida</span>
-            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 leading-snug">${APP.objectiveHTML}</h2>
+            <h2 id="objective-title" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 leading-snug">${typeof APP.objectiveHTML === 'function' ? '' : APP.objectiveHTML}</h2>
           </div>
 
           <div id="coords-box" class="grid grid-cols-2 gap-2">
@@ -337,7 +345,7 @@ function buildPage() {
             <div id="feedback-example" class="hidden pt-2 border-t border-indigo-200/70 text-[11px] text-indigo-800"></div>
           </div>
 
-          <div class="rounded-xl bg-amber-50/90 border border-amber-200 p-2.5 text-xs text-amber-900 space-y-1">${APP.noteHTML}</div>
+          <div id="note-box" class="rounded-xl bg-amber-50/90 border border-amber-200 p-2.5 text-xs text-amber-900 space-y-1">${typeof APP.noteHTML === 'function' ? '' : APP.noteHTML}</div>
 
           <div id="kbd-footer" class="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
             <span>Scorciatoie:</span>
@@ -348,6 +356,20 @@ function buildPage() {
 
     </div>
   </main>
+
+  <!-- FINESTRA DI INTRODUZIONE (regola nuova) -->
+  <div id="modal-intro" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center gap-2">
+        <span class="text-xl">✨</span>
+        <h3 id="intro-title" class="font-extrabold text-base text-slate-900"></h3>
+      </div>
+      <div id="intro-body" class="p-5 space-y-3 text-sm text-slate-600 leading-relaxed"></div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btn-intro-ok" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition">Ho capito</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODALE REGOLE -->
   <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -623,7 +645,7 @@ function renderSidebar() {
   document.getElementById('hearts-display').innerHTML =
     '❤️'.repeat(remaining) + `<span class="opacity-30">${'🤍'.repeat(Math.max(0, maxMistakes() - remaining))}</span>`;
 
-  document.getElementById('levels-roadmap').innerHTML = [1, 2, 3]
+  document.getElementById('levels-roadmap').innerHTML = LEVEL_IDS
     .map((l) => {
       const m = APP.levelMeta[l];
       const isActive = l === state.currentLevel;
@@ -646,7 +668,7 @@ function renderSidebar() {
     })
     .join('');
 
-  const allDone = state.levelStats[1] && state.levelStats[2] && state.levelStats[3];
+  const allDone = LEVEL_IDS.every((l) => state.levelStats[l]);
   document.getElementById('btn-final-cert-sidebar').classList.toggle('hidden', !allDone);
 }
 
@@ -654,6 +676,8 @@ function renderRightPanel() {
   const q = currentQuestion();
   if (!q) return;
 
+  if (typeof APP.objectiveHTML === 'function') document.getElementById('objective-title').innerHTML = APP.objectiveHTML(q);
+  if (typeof APP.noteHTML === 'function') document.getElementById('note-box').innerHTML = APP.noteHTML(q);
   const [labA, labB] = APP.coordLabels(q);
   document.getElementById('coords-box').style.display = appSettings.showCoords ? 'grid' : 'none';
   document.getElementById('coord-a-label').textContent = labA;
@@ -732,11 +756,23 @@ function renderFeedbackBox() {
   document.getElementById('feedback-body').innerHTML = body;
 }
 
+function maybeShowIntro() {
+  const q = currentQuestion();
+  if (!q || !q.introKey || state.answered || !APP.intros) return;
+  const key = q.introKey;
+  if (state.seenIntros.has(key) || !APP.intros[key]) return;
+  state.seenIntros.add(key);
+  document.getElementById('intro-title').textContent = APP.intros[key].title;
+  document.getElementById('intro-body').innerHTML = APP.intros[key].html;
+  document.getElementById('modal-intro').classList.remove('hidden');
+}
+
 function refreshAllUI() {
   renderSidebar();
   renderRightPanel();
   renderFeedbackBox();
   APP.renderBoard();
+  maybeShowIntro();
 }
 
 /* -------------------------------------------------------------------------
@@ -858,7 +894,7 @@ function completeCurrentLevel() {
 
   playTone('level_up');
   refreshAllUI();
-  openCertificateModal(lvl === 3 ? 'final' : 'level', lvl);
+  openCertificateModal(lvl === NUM_LEVELS ? 'final' : 'level', lvl);
 }
 
 /* -------------------------------------------------------------------------
@@ -873,7 +909,7 @@ function formatDuration(sec) {
 function openCertificateModal(mode, levelNum) {
   state.certViewMode = mode;
   state.certViewLevel = levelNum;
-  const allThree = Boolean(state.levelStats[1] && state.levelStats[2] && state.levelStats[3]);
+  const allThree = LEVEL_IDS.every((l) => state.levelStats[l]);
   document.getElementById('cert-switcher').classList.toggle('hidden', !allThree);
   document.getElementById('cert-student-input').value = suiteSettings.studentName || '';
   renderCertificateContent();
@@ -904,6 +940,7 @@ function renderCertificateContent() {
   if (mode === 'final') {
     tabFinal.className = 'px-2.5 py-1 rounded-md bg-white text-amber-800 shadow-sm';
     tabLvl3.className = 'px-2.5 py-1 rounded-md text-slate-600';
+    tabLvl3.textContent = `Livello ${NUM_LEVELS}`;
     el('cert-print-area').className = 'max-w-3xl mx-auto bg-white rounded-2xl border-4 border-amber-500 p-6 sm:p-8 shadow-md relative overflow-hidden';
     el('cert-inner-border').className = 'border border-amber-200 rounded-xl p-5 sm:p-7 space-y-5 relative';
     el('cert-suite-tag').className = 'text-[11px] font-extrabold uppercase tracking-widest text-amber-700';
@@ -911,15 +948,15 @@ function renderCertificateContent() {
     el('cert-subtitle').textContent = `${APP.name} — ${APP.certTopic}`;
     el('cert-seal').className = 'w-16 h-16 rounded-2xl bg-amber-500 text-white flex flex-col items-center justify-center shadow-sm shrink-0';
     el('cert-seal-main').textContent = '🏆';
-    el('cert-description').innerHTML = `ha completato con successo tutti e <strong>3 i livelli (60 sfide)</strong> di ${APP.name}: ${APP.certTopic}.`;
+    el('cert-description').innerHTML = `ha completato con successo tutti e <strong>${NUM_LEVELS} i livelli (${TOTAL_QUESTIONS} sfide)</strong> di ${APP.name}: ${APP.certTopic}.`;
 
-    const stats = [1, 2, 3].map((l) => state.levelStats[l] || { mistakes: 0, elapsedSec: 0, accuracy: 100 });
+    const stats = LEVEL_IDS.map((l) => state.levelStats[l] || { mistakes: 0, elapsedSec: 0, accuracy: 100 });
     const totMistakes = stats.reduce((a, s) => a + s.mistakes, 0);
     const totTime = stats.reduce((a, s) => a + s.elapsedSec, 0);
-    const avgAcc = Math.round(stats.reduce((a, s) => a + s.accuracy, 0) / 3);
+    const avgAcc = Math.round(stats.reduce((a, s) => a + s.accuracy, 0) / NUM_LEVELS);
 
     el('cert-metrics').innerHTML =
-      metricBox('Sfide risolte', '60 / 60', 'gold') + metricBox('Punteggio totale', `${state.score} pt`, 'gold') +
+      metricBox('Sfide risolte', `${TOTAL_QUESTIONS} / ${TOTAL_QUESTIONS}`, 'gold') + metricBox('Punteggio totale', `${state.score} pt`, 'gold') +
       metricBox('Precisione media', `${avgAcc}%`, 'gold') + metricBox('Tempo totale', formatDuration(totTime), 'gold');
     el('cert-skills').innerHTML = APP.finalSkills(totMistakes)
       .map((sk) => `<li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">✓</span><span>${sk}</span></li>`).join('');
@@ -936,9 +973,9 @@ function renderCertificateContent() {
       score: state.score, mistakes: state.mistakesInLevel, accuracy: 100, elapsedSec: 30,
       dateStr: new Date().toLocaleDateString('it-IT'), code: `${APP.brand}-L${lvl}-0000`
     };
-    const borderCol = lvl === 1 ? 'border-indigo-600' : lvl === 2 ? 'border-sky-600' : 'border-emerald-600';
-    const innerCol = lvl === 1 ? 'border-indigo-200' : lvl === 2 ? 'border-sky-200' : 'border-emerald-200';
-    const sealCol = lvl === 1 ? 'bg-indigo-600' : lvl === 2 ? 'bg-sky-600' : 'bg-emerald-600';
+    const borderCol = LEVEL_BORDER[(lvl - 1) % 4];
+    const innerCol = LEVEL_INNER[(lvl - 1) % 4];
+    const sealCol = LEVEL_SEAL[(lvl - 1) % 4];
 
     el('cert-print-area').className = `max-w-3xl mx-auto bg-white rounded-2xl border-4 ${borderCol} p-6 sm:p-8 shadow-md relative overflow-hidden`;
     el('cert-inner-border').className = `border ${innerCol} rounded-xl p-5 sm:p-7 space-y-5 relative`;
@@ -957,8 +994,8 @@ function renderCertificateContent() {
     el('cert-date').textContent = stat.dateStr;
     el('cert-code').textContent = stat.code;
 
-    if (lvl < 3 && !state.levelStats[lvl + 1]) btnContinue.textContent = `Passa al Livello ${lvl + 1} →`;
-    else if (lvl === 3 && state.levelStats[1] && state.levelStats[2]) btnContinue.textContent = 'Vedi Diploma Finale →';
+    if (lvl < NUM_LEVELS && !state.levelStats[lvl + 1]) btnContinue.textContent = `Passa al Livello ${lvl + 1} →`;
+    else if (lvl === NUM_LEVELS && LEVEL_IDS.every((l) => state.levelStats[l] || l === lvl)) btnContinue.textContent = 'Vedi Diploma Finale →';
     else btnContinue.textContent = 'Chiudi attestato';
   }
 }
@@ -971,7 +1008,7 @@ function downloadCertificatePNG() {
 
   const isFinal = state.certViewMode === 'final';
   const lvl = state.certViewLevel;
-  const accent = isFinal ? '#d97706' : lvl === 1 ? '#4f46e5' : lvl === 2 ? '#0284c7' : '#059669';
+  const accent = isFinal ? '#d97706' : LEVEL_HEX[(lvl - 1) % 4];
   const studentName = (suiteSettings.studentName || '').trim() || 'Studente / Studentessa';
   const stat = state.levelStats[lvl] || {
     score: state.score, accuracy: 100, elapsedSec: 30,
@@ -1013,12 +1050,12 @@ function downloadCertificatePNG() {
   ctx.fillStyle = '#475569';
   ctx.font = '500 24px Inter, sans-serif';
   ctx.fillText(
-    isFinal ? 'ha completato con successo tutti e 3 i livelli (60 sfide).' : `ha completato con successo le 20 sfide del ${APP.levelMeta[lvl].title}.`,
+    isFinal ? 'ha completato con successo tutti e ' + NUM_LEVELS + ' i livelli (' + TOTAL_QUESTIONS + ' sfide).' : `ha completato con successo le 20 sfide del ${APP.levelMeta[lvl].title}.`,
     700, 495
   );
 
   const boxes = isFinal
-    ? [['SFIDE RISOLTE', '60 / 60'], ['PUNTEGGIO', `${state.score} pt`], ['LIVELLI', '3 / 3'], ['STATO', 'Completato']]
+    ? [['SFIDE RISOLTE', `${TOTAL_QUESTIONS} / ${TOTAL_QUESTIONS}`], ['PUNTEGGIO', `${state.score} pt`], ['LIVELLI', `${NUM_LEVELS} / ${NUM_LEVELS}`], ['STATO', 'Completato']]
     : [['SFIDE RISOLTE', '20 / 20'], ['PUNTEGGIO', `${stat.score} pt`], ['PRECISIONE', `${stat.accuracy}%`], ['TEMPO', formatDuration(stat.elapsedSec)]];
   boxes.forEach((b, idx) => {
     const bx = 100 + idx * 305;
@@ -1053,7 +1090,7 @@ function downloadCertificatePNG() {
 /* -------------------------------------------------------------------------
  * Eventi comuni
  * ---------------------------------------------------------------------- */
-const MODAL_IDS = ['modal-rules', 'modal-settings', 'modal-certificate'];
+const MODAL_IDS = ['modal-rules', 'modal-settings', 'modal-certificate', 'modal-intro'];
 const anyModalOpen = () => MODAL_IDS.some((id) => !document.getElementById(id).classList.contains('hidden'));
 
 function bindSuiteEvents() {
@@ -1081,6 +1118,7 @@ function bindSuiteEvents() {
     applySettingsToDOM();
     $('modal-settings').classList.remove('hidden');
   });
+  $('btn-intro-ok').addEventListener('click', () => $('modal-intro').classList.add('hidden'));
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => $(btn.getAttribute('data-close-modal')).classList.add('hidden'));
   });
@@ -1118,7 +1156,7 @@ function bindSuiteEvents() {
     const btn = e.target.closest('[data-open-level-cert]');
     if (btn) openCertificateModal('level', Number(btn.getAttribute('data-open-level-cert')));
   });
-  $('btn-final-cert-sidebar').addEventListener('click', () => openCertificateModal('final', 3));
+  $('btn-final-cert-sidebar').addEventListener('click', () => openCertificateModal('final', NUM_LEVELS));
   $('cert-student-input').addEventListener('input', (e) => {
     suiteSettings.studentName = e.target.value;
     saveSuite();
@@ -1126,7 +1164,7 @@ function bindSuiteEvents() {
     renderCertificateContent();
   });
   $('btn-cert-tab-final').addEventListener('click', () => { state.certViewMode = 'final'; renderCertificateContent(); });
-  $('btn-cert-tab-lvl3').addEventListener('click', () => { state.certViewMode = 'level'; state.certViewLevel = 3; renderCertificateContent(); });
+  $('btn-cert-tab-lvl3').addEventListener('click', () => { state.certViewMode = 'level'; state.certViewLevel = NUM_LEVELS; renderCertificateContent(); });
   $('btn-download-png').addEventListener('click', downloadCertificatePNG);
   $('btn-print-cert').addEventListener('click', () => window.print());
   $('btn-cert-continue').addEventListener('click', () => {
@@ -1134,13 +1172,14 @@ function bindSuiteEvents() {
     if (state.certViewMode === 'final') {
       modal.classList.add('hidden');
       state.score = 0;
-      state.levelStats = { 1: null, 2: null, 3: null };
+      state.levelStats = Object.fromEntries(LEVEL_IDS.map((l) => [l, null]));
+      state.seenIntros = new Set();
       state.finalCertCode = newFinalCode();
       startLevel(1);
-    } else if (state.certViewLevel < 3 && !state.levelStats[state.certViewLevel + 1]) {
+    } else if (state.certViewLevel < NUM_LEVELS && !state.levelStats[state.certViewLevel + 1]) {
       modal.classList.add('hidden');
       startLevel(state.certViewLevel + 1);
-    } else if (state.certViewLevel === 3 && state.levelStats[1] && state.levelStats[2]) {
+    } else if (state.certViewLevel === NUM_LEVELS && LEVEL_IDS.every((l) => state.levelStats[l] || l === state.certViewLevel)) {
       state.certViewMode = 'final';
       renderCertificateContent();
     } else {
