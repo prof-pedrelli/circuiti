@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const store = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
 const ctx = {
   window: {}, localStorage: store(), sessionStorage: store(), CustomEvent: function (t) { this.type = t; },
-  document: { hidden: false, addEventListener() {}, dispatchEvent() {} }, setInterval() { return 0; }
+  document: { hidden: false, addEventListener() {}, dispatchEvent() {} }, addEventListener() {}, setInterval() { return 0; }
 };
 ctx.window = ctx; vm.createContext(ctx);
 ctx.LogicaLab = { apps: [{ id: 'trainer', title: 'T', fasce: { base: { livello: '1' }, intermedio: { livello: '2' }, avanzato: { livello: '3' } } }] };
