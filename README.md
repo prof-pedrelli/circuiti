@@ -56,7 +56,7 @@ Le app 01 e 02 usano lo stesso guscio:
 
 - `apps/<app>/index.html` — pagina minima con `<div id="suite-root">`
 - `apps/<app>/app.js` — motore dell'app e oggetto `APP` (testi, livelli, ganci)
-- `shared/js/suite-shell.js` — barra laterale, livelli, sfide in sospeso, impostazioni, attestati, audio
+- `shared/js/suite-shell.js` — barra laterale, livelli, sfide in sospeso, impostazioni, fine livello, audio
 - `shared/js/breadboard.js` — disegno comune della breadboard
 - `shared/css/suite.css` — stile comune; `tailwind.css` e `fonts.css` sono **generati**
 
