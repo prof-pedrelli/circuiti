@@ -26,6 +26,7 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 ## Linee guida di progettazione
 
 - Nessun timer, nessun punteggio negativo, nessun rosso: gli errori sono "riprova" in arancione.
+- Sessioni di allenamento (obiettivo, 4 ore, Resoconto di allenamento): modello nel nucleo comune (`shared/core/session.js`, copiato da Logica Lab), interfaccia in `shared/js/session-ui.js`, registro delle app in `shared/js/suite-registry.js`.
 - Livelli a difficoltà crescente, sempre aperti (si sceglie dove andare) e sempre rigiocabili.
 - Suggerimento sempre disponibile.
 - Stesso aspetto (token CSS) e stessi moduli JS in tutte le app, così sembrano un unico set.

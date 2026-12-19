@@ -1,0 +1,373 @@
+/* Suite Circuiti – interfaccia delle sessioni di allenamento (Tailwind).
+   Il modello (obiettivo, 4 ore, pausa, schemi registrati) è nel nucleo comune: shared/core/session.js.
+   Qui ci sono solo: il riquadro in cima alla pagina, la finestra «Inizia una sessione», il pannello nella fascia
+   a sinistra e il Resoconto di allenamento (anteprima su canvas e PNG). Tutto ciò che scrive l'utente (nome,
+   titolo) entra nella pagina solo come testo. Va caricato dopo session.js e prima di suite-shell.js. */
+window.LogicaLab = window.LogicaLab || {};
+
+LogicaLab.sessionUI = (function () {
+  const BANNER_OFF = 'logicalab.session.banner.off';   // sessionStorage: «Più tardi» in questa scheda
+  const S = () => LogicaLab.session;
+
+  const BTN = 'px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:bg-slate-50 transition';
+  const BTN_MAIN = 'px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition';
+  const BTN_SOFT = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition';
+  const INPUT = 'w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function btn(text, cls, onClick) {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function plural(n, uno, molti) { return n + ' ' + (n === 1 ? uno : molti); }
+  function etichetta(x) {
+    const nome = (x.name || '').trim() || 'Senza nome';
+    return x.title ? nome + ' · ' + x.title : nome;
+  }
+  function riga(s) {
+    if (s.total === 0) return 'Sessione iniziata: ancora nessuna sfida.';
+    return 'In questa sessione: ' + s.solved + (s.solved === 1 ? ' risolta' : ' risolte') + ' su ' + s.total +
+      (s.total === 1 ? ' esaminata.' : ' esaminate.');
+  }
+  function suiteName() { try { return (JSON.parse(localStorage.getItem('circuit_suite_common_settings_v1')) || {}).studentName || ''; } catch (e) { return ''; } }
+  function rememberName(v) {
+    try {
+      const k = 'circuit_suite_common_settings_v1';
+      const o = JSON.parse(localStorage.getItem(k)) || {};
+      o.studentName = v; localStorage.setItem(k, JSON.stringify(o));
+    } catch (e) { /* ignora */ }
+  }
+
+  /* ---------- Finestra generica ---------- */
+  function modal(title, body, wide) {
+    const over = el('div', 'fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5');
+    over.setAttribute('data-suite-modal', '');
+    over.setAttribute('role', 'dialog');
+    over.setAttribute('aria-modal', 'true');
+    over.setAttribute('aria-label', title);
+    const card = el('div', 'bg-white rounded-2xl w-full ' + (wide ? 'max-w-3xl' : 'max-w-lg') + ' border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col');
+    const head = el('div', 'px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0');
+    head.appendChild(el('h3', 'font-extrabold text-base text-slate-900', title));
+    const x = btn('✕', 'w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center font-bold', close);
+    x.setAttribute('aria-label', 'Chiudi');
+    head.appendChild(x);
+    const scroll = el('div', 'p-5 overflow-y-auto space-y-4');
+    scroll.appendChild(body);
+    card.append(head, scroll);
+    over.appendChild(card);
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function close() { document.removeEventListener('keydown', onKey, true); over.remove(); }
+    document.addEventListener('keydown', onKey, true);
+    over.addEventListener('click', e => { if (e.target === over) close(); });
+    document.body.appendChild(over);
+    return { close: close };
+  }
+  function field(labelText, input, help) {
+    const w = el('div', 'space-y-1');
+    const l = el('label', 'block text-xs font-semibold text-slate-700', labelText);
+    l.htmlFor = input.id;
+    w.append(l, input);
+    if (help) w.appendChild(el('p', 'text-[11px] text-slate-500', help));
+    return w;
+  }
+
+  /* ---------- Finestra «Inizia una sessione» / «Modifica la sessione» ---------- */
+  function startDialog(opts) {
+    const edit = opts && opts.edit;
+    const cur = edit ? S().summary(edit) : null;
+    if (edit && !cur) return;
+
+    const form = el('form', 'space-y-4');
+    form.noValidate = true;
+    const iName = el('input', INPUT);
+    iName.type = 'text'; iName.id = 'sd-name'; iName.maxLength = 40; iName.autocomplete = 'off';
+    iName.value = cur ? cur.name : (S().getName() || suiteName());
+    const iTitle = el('input', INPUT);
+    iTitle.type = 'text'; iTitle.id = 'sd-title'; iTitle.maxLength = 50;
+    iTitle.placeholder = 'Per esempio: Connector di oggi';
+    iTitle.value = cur ? cur.title : '';
+
+    const goal = (cur && cur.goal) || { type: 'libera' };
+    const set = el('fieldset', 'space-y-2');
+    set.appendChild(el('legend', 'text-xs font-semibold text-slate-700 mb-1', 'Obiettivo'));
+    function option(value, labelText, input) {
+      const row = el('div', 'flex items-center gap-2 text-sm text-slate-700');
+      const lab = el('label', 'flex items-center gap-2 cursor-pointer');
+      const r = el('input', 'w-4 h-4 accent-indigo-600');
+      r.type = 'radio'; r.name = 'sd-goal'; r.value = value; r.checked = goal.type === value;
+      lab.append(r, document.createTextNode(labelText));
+      row.appendChild(lab);
+      if (input) { input.addEventListener('input', () => { r.checked = true; }); row.appendChild(input); }
+      set.appendChild(row);
+      return r;
+    }
+    function numero(def, max, label) {
+      const n = el('input', 'w-20 px-2 py-1 rounded-lg border border-slate-300 text-sm');
+      n.type = 'number'; n.min = 1; n.max = max; n.value = def; n.setAttribute('aria-label', label);
+      return n;
+    }
+    const nSchemi = numero(goal.type === 'schemi' ? goal.n : 10, 99, 'Numero di sfide');
+    const nMinuti = numero(goal.type === 'minuti' ? goal.n : 20, 180, 'Numero di minuti');
+    option('libera', ' Allenamento libero');
+    const rSchemi = option('schemi', ' Un numero di sfide:', nSchemi);
+    const rMinuti = option('minuti', ' Circa questi minuti:', nMinuti);
+    set.appendChild(el('p', 'text-[11px] text-slate-500', 'È solo una guida, non un timer: puoi cambiarla quando vuoi.'));
+
+    const row = el('div', 'flex flex-wrap gap-2');
+    const ok = el('button', BTN_MAIN, edit ? 'Salva' : 'Inizia');
+    ok.type = 'submit';
+    row.append(ok, btn('Annulla', BTN, () => dlg.close()));
+    form.append(field('Il tuo nome', iName, 'Serve solo per scriverlo sul resoconto. Resta su questo dispositivo.'),
+      field('Titolo della sessione (facoltativo)', iTitle), set, row);
+
+    function scelto() {
+      const clamp = (inp, max) => Math.max(1, Math.min(max, Math.round(Number(inp.value)) || 1));
+      if (rSchemi.checked) return { type: 'schemi', n: clamp(nSchemi, 99) };
+      if (rMinuti.checked) return { type: 'minuti', n: clamp(nMinuti, 180) };
+      return { type: 'libera' };
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const f = { name: iName.value.trim(), title: iTitle.value.trim(), goal: scelto() };
+      rememberName(f.name);
+      if (edit) S().setDetails(edit, f); else S().start(f);
+      dlg.close();
+    });
+    const dlg = modal(edit ? 'Modifica la sessione' : 'Inizia una sessione', form);
+    iName.focus();
+  }
+
+  /* ---------- Riquadro in cima alla pagina ---------- */
+  function initBanner() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const box = el('section', 'mb-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 flex flex-wrap items-center gap-3');
+    box.setAttribute('aria-label', 'Sessione di allenamento');
+    box.hidden = true;
+    const txt = el('p', 'flex-1 min-w-[16rem] text-sm text-slate-800');
+    const row = el('div', 'flex flex-wrap gap-2');
+    box.append(txt, row);
+    main.insertBefore(box, main.firstChild);
+
+    function show(text, buttons) {
+      txt.textContent = text; row.textContent = '';
+      buttons.forEach(b => row.appendChild(b));
+      box.hidden = false;
+    }
+    function laterOff() { try { sessionStorage.setItem(BANNER_OFF, '1'); } catch (e) { /* ignora */ } update(); }
+    function isOff() { try { return sessionStorage.getItem(BANNER_OFF) === '1'; } catch (e) { return false; } }
+
+    function update() {
+      const s = S().summary();
+      if (s) {
+        const g = S().goalStatus(s);
+        if (g.reached && !s.goalSeen) {
+          show('Obiettivo raggiunto: ' + g.text + '. Bel lavoro! Puoi scaricare il resoconto oppure continuare ad allenarti.', [
+            btn('Scarica il resoconto', BTN_MAIN, () => { S().markGoalSeen(s.id); openResoconto({ id: s.id }); }),
+            btn('Concludi la sessione', BTN, () => { S().markGoalSeen(s.id); openResoconto({ id: s.id, ending: true }); }),
+            btn('Continua', BTN, () => S().markGoalSeen(s.id))
+          ]);
+          return;
+        }
+        box.hidden = true;
+        return;
+      }
+      if (isOff()) { box.hidden = true; return; }
+      const inPausa = S().list().filter(x => x.status === 'in pausa')[0];
+      if (inPausa) {
+        show('Hai una sessione in pausa: ' + etichetta(inPausa) + ' (' + plural(inPausa.total, 'sfida', 'sfide') + '). Vuoi riprenderla?', [
+          btn('Riprendila', BTN_MAIN, () => S().switchTo(inPausa.id)),
+          btn('Nuova sessione', BTN, () => startDialog()),
+          btn('Più tardi', BTN, laterOff)
+        ]);
+      } else {
+        show('Vuoi iniziare una sessione di allenamento? Puoi scegliere un obiettivo oppure allenarti liberamente.', [
+          btn('Inizia una sessione', BTN_MAIN, () => startDialog()),
+          btn('Più tardi', BTN, laterOff)
+        ]);
+      }
+    }
+    document.addEventListener('logicalab:session', update);
+    setInterval(update, 30000);
+    update();
+  }
+
+  /* ---------- Pannello nella fascia a sinistra ---------- */
+  function mountPanel(root) {
+    root.textContent = '';
+    root.appendChild(el('h2', 'text-xs font-bold uppercase tracking-wider text-slate-500', 'La tua sessione'));
+
+    const noSes = el('div', 'space-y-2');
+    noSes.append(el('p', 'text-xs text-slate-600', 'Nessuna sessione in corso. Se vuoi, iniziane una: puoi scegliere un obiettivo oppure allenarti liberamente.'),
+      btn('Inizia una sessione', BTN_MAIN, () => startDialog()));
+
+    const ses = el('div', 'space-y-2.5');
+    const title = el('p', 'text-sm font-bold text-slate-900');
+    const meta = el('p', 'text-xs text-slate-600');
+    const goal = el('p', 'text-xs text-slate-600');
+    const actions = el('div', 'flex flex-wrap gap-2');
+    actions.append(
+      btn('Resoconto', BTN, () => { const s = S().summary(); if (s) openResoconto({ id: s.id }); }),
+      btn('Concludi', BTN, () => { const s = S().summary(); if (s) openResoconto({ id: s.id, ending: true }); }));
+    const actions2 = el('div', 'flex flex-wrap gap-1');
+    actions2.append(
+      btn('Titolo e obiettivo', BTN_SOFT, () => { const s = S().summary(); if (s) startDialog({ edit: s.id }); }),
+      btn('Nuova sessione', BTN_SOFT, () => startDialog()));
+    ses.append(title, meta, goal, actions, actions2);
+
+    const othersBox = el('div', 'space-y-1.5 pt-2 border-t border-slate-200');
+    othersBox.appendChild(el('h3', 'text-[11px] font-bold text-slate-500', 'Altre sessioni su questo dispositivo'));
+    const others = el('ul', 'space-y-1.5');
+    othersBox.appendChild(others);
+    const note = el('p', 'text-[11px] text-slate-500 leading-snug',
+      'Le sessioni si cancellano da sole 4 ore dopo l\'ultima attività. Se più persone usano questo computer, scarica il resoconto e concludi la sessione prima di lasciare il posto.');
+    root.append(noSes, ses, othersBox, note);
+
+    let othersSig = null;
+    function renderOthers() {
+      const altre = S().list().filter(x => !x.inQuestaScheda);
+      const sig = altre.map(x => [x.id, x.status, x.total, x.certDownloaded].join('|')).join(';');
+      othersBox.hidden = altre.length === 0;
+      if (sig === othersSig) return;
+      othersSig = sig;
+      others.textContent = '';
+      altre.forEach(function (x) {
+        const li = el('li', 'text-xs text-slate-700 space-y-1');
+        li.appendChild(el('div', 'font-semibold', etichetta(x) + ' · ' + plural(x.total, 'sfida', 'sfide')));
+        const r = el('div', 'flex flex-wrap items-center gap-2');
+        r.appendChild(el('span', 'text-slate-500', x.status === 'conclusa' ? 'conclusa' : x.status === 'in pausa' ? 'in pausa' : 'attiva in un\'altra scheda'));
+        if (x.status !== 'conclusa') r.appendChild(btn(x.status === 'in pausa' ? 'Riprendila' : 'Passa a questa', BTN_SOFT, () => S().switchTo(x.id)));
+        r.appendChild(btn('Resoconto', BTN_SOFT, () => openResoconto({ id: x.id })));
+        li.appendChild(r);
+        others.appendChild(li);
+      });
+    }
+    function update() {
+      const s = S().summary();
+      noSes.hidden = !!s; ses.hidden = !s;
+      if (s) {
+        title.textContent = etichetta(s);
+        meta.textContent = riga(s);
+        const g = S().goalStatus(s);
+        goal.textContent = g.text ? 'Obiettivo: ' + g.text + (g.reached ? ', raggiunto!' : '.') : 'Allenamento libero.';
+        goal.hidden = false;
+      }
+      renderOthers();
+    }
+    document.addEventListener('logicalab:session', update);
+    setInterval(update, 30000);
+    update();
+  }
+
+  /* ---------- Resoconto di allenamento: anteprima su canvas e PNG ---------- */
+  const W = 1754, H = 1240;
+  function dateText(ts) { return new Date(ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function bodyLines(sum) {
+    if (!sum || sum.total === 0) return ['ha iniziato il suo allenamento sui circuiti'];
+    const n = sum.total;
+    const out = [];
+    const sfide = n === 1 ? '1 sfida esaminata' : n + ' sfide esaminate';
+    if (sum.single) {
+      const levels = Object.keys(sum.single.levels);
+      out.push('ha lavorato su «' + sum.single.title + '»');
+      out.push('con ' + sfide + (levels.length === 1 ? ', livello ' + levels[0]
+        : ' (' + levels.map(k => 'livello ' + k + ': ' + sum.single.levels[k]).join(', ') + ')'));
+    } else {
+      out.push('ha svolto un allenamento sui circuiti con ' + sum.apps.length + ' attività diverse');
+      sum.apps.slice(0, 3).forEach(a => out.push('«' + a.title + '»: ' + a.tried + (a.tried === 1 ? ' sfida' : ' sfide')));
+    }
+    if (sum.activeMs >= 5 * 60000) out.push('per ' + S().approxText(sum.activeMs));
+    return out;
+  }
+  function centered(ctx, text, y, size, weight, color, maxWidth) {
+    let s = size;
+    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    do { ctx.font = weight + ' ' + s + 'px Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; s -= 2; }
+    while (ctx.measureText(text).width > maxWidth && s > 16);
+    ctx.fillText(text, W / 2, y);
+  }
+  function drawResoconto(canvas, data) {
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 14; ctx.strokeRect(50, 50, W - 100, H - 100);
+    ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 4; ctx.strokeRect(80, 80, W - 160, H - 160);
+    centered(ctx, '◆  SUITE CIRCUITI  ◆', 250, 46, '700', '#4f46e5', 1200);
+    centered(ctx, 'Resoconto di allenamento', 380, 100, '700', '#0f172a', 1400);
+    centered(ctx, 'con questo resoconto si ricorda che', 490, 44, '400', '#64748b', 1200);
+    const name = (data.name || '').trim() || '………………………………';
+    centered(ctx, name, 640, 110, '700', '#3730a3', 1300);
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(400, 680); ctx.lineTo(W - 400, 680); ctx.stroke();
+    const sum = data.summary;
+    const title = sum && sum.title ? sum.title.trim() : '';
+    if (title) centered(ctx, '«' + title + '»', 735, 38, '400', '#64748b', 1200);
+    const dy = title ? 30 : 0;
+    bodyLines(sum).forEach((line, i) => centered(ctx, line, 780 + dy + i * 62, 46, '400', '#0f172a', 1350));
+    centered(ctx, '★  ★  ★', 1085, 50, '400', '#b45309', 600);
+    centered(ctx, sum ? 'Sessione del ' + dateText(sum.startedAt) : dateText(Date.now()), 1140, 36, '400', '#64748b', 900);
+  }
+  function download(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function openResoconto(opts) {
+    opts = opts || {};
+    const cur = S().summary();
+    const id = opts.id || (cur ? cur.id : null);
+    const sum = () => (id ? S().summary(id) : S().summary());
+    const info = { name: id ? (sum() || {}).name || '' : S().getName(), summary: sum() };
+
+    const wrap = el('div', 'space-y-4');
+    const input = el('input', INPUT);
+    input.type = 'text'; input.id = 'cert-name'; input.maxLength = 40; input.value = info.name || '';
+    const canvas = el('canvas', 'w-full h-auto rounded-xl border border-slate-200');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Anteprima del resoconto');
+    const row = el('div', 'flex flex-wrap gap-2');
+    const bPng = btn('Scarica PNG', BTN_MAIN, () => { canvas.toBlob(b => download(b, 'resoconto-suite-circuiti.png'), 'image/png'); scaricato(); });
+    row.appendChild(bPng);
+    wrap.append(field('Nome da scrivere sul resoconto', input), canvas, row);
+
+    let dlg;
+    let refreshEnd = function () {};
+    const s0 = sum();
+    if (opts.ending && s0) {
+      const endNote = el('p', 'text-[11px] text-slate-500');
+      const bEnd = el('button', BTN);
+      bEnd.type = 'button';
+      bEnd.addEventListener('click', () => { S().conclude(id); dlg.close(); });
+      refreshEnd = function () {
+        const s = sum();
+        const done = s && s.certDownloaded;
+        endNote.textContent = done
+          ? 'Hai scaricato il resoconto: puoi concludere la sessione.'
+          : 'Non hai ancora scaricato il resoconto. Dopo la conclusione resta disponibile per 4 ore, fino alle ' +
+            S().clockText(Date.now() + 4 * 60 * 60 * 1000) + '; poi la sessione si cancella.';
+        bEnd.textContent = done ? 'Concludi la sessione' : 'Concludi senza scaricare';
+        bEnd.className = done ? BTN_MAIN : BTN;
+      };
+      wrap.append(endNote, bEnd);
+    } else if (s0 && s0.status === 'conclusa') {
+      wrap.appendChild(el('p', 'text-[11px] text-slate-500', 'Sessione conclusa: il resoconto resta disponibile fino alle ' + S().clockText(s0.expiresAt) + '.'));
+    }
+    function redraw() { info.name = input.value; info.summary = sum(); drawResoconto(canvas, info); }
+    input.addEventListener('input', () => { if (id) S().rename(id, input.value); else S().setName(input.value); rememberName(input.value); redraw(); });
+    function scaricato() { if (id) S().markCertDownloaded(id); refreshEnd(); }
+    dlg = modal('Il tuo resoconto', wrap, true);
+    refreshEnd();
+    redraw();
+  }
+
+  return { startDialog, mountPanel, initBanner, openResoconto, renderLine: riga };
+})();

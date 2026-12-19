@@ -245,6 +245,9 @@ function buildPage() {
           </div>
         </div>
 
+        <!-- Sessione di allenamento (obiettivo, resoconto) -->
+        <div id="session-panel" class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3"></div>
+
         <!-- Percorso 3 Livelli + Accesso Attestati -->
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
@@ -762,6 +765,10 @@ function submitResult(isCorrect, outcome) {
   if (state.answered) return;
   state.answered = true;
   state.lastOutcome = isCorrect ? 'correct' : outcome || 'wrong';
+  if (window.LogicaLab && LogicaLab.session) {
+    // Ogni sfida esaminata entra nella sessione di allenamento (livello come testo: '1', '2', ...).
+    LogicaLab.session.record({ app: APP.id, appTitle: APP.name, level: String(state.currentLevel), solved: !!isCorrect, helped: false });
+  }
   if (isCorrect) {
     state.results[state.questionIndex] = 'correct';
     playTone('success');
@@ -1057,7 +1064,7 @@ function downloadCertificatePNG() {
  * Eventi comuni
  * ---------------------------------------------------------------------- */
 const MODAL_IDS = ['modal-rules', 'modal-settings', 'modal-certificate', 'modal-intro'];
-const anyModalOpen = () => MODAL_IDS.some((id) => !document.getElementById(id).classList.contains('hidden'));
+const anyModalOpen = () => MODAL_IDS.some((id) => !document.getElementById(id).classList.contains('hidden')) || Boolean(document.querySelector('[data-suite-modal]'));
 
 function bindSuiteEvents() {
   const $ = (id) => document.getElementById(id);
@@ -1168,6 +1175,7 @@ function bindSuiteEvents() {
       return;
     }
     if (anyModalOpen()) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (APP.onKey && APP.onKey(e)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -1185,5 +1193,9 @@ window.addEventListener('DOMContentLoaded', () => {
   applySettingsToDOM();
   bindSuiteEvents();
   if (APP.init) APP.init();
+  if (window.LogicaLab && LogicaLab.sessionUI) {
+    LogicaLab.sessionUI.initBanner();
+    LogicaLab.sessionUI.mountPanel(document.getElementById('session-panel'));
+  }
   startLevel(1);
 });
