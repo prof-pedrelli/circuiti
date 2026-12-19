@@ -27,6 +27,7 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 
 - Nessun timer, nessun punteggio negativo, nessun rosso: gli errori sono "riprova" in arancione.
 - Sessioni di allenamento (obiettivo, 4 ore, Resoconto di allenamento): modello nel nucleo comune (`shared/core/session.js`, copiato da Logica Lab), interfaccia in `shared/js/session-ui.js`, registro delle app in `shared/js/suite-registry.js`.
+- Livello suggerito (`shared/js/level-hints.js`, regole e messaggi del nucleo comune): avviso gentile se si sceglie un livello più alto di quello suggerito e, dopo una risposta, invito a provare un livello più alto o più facile. I **Traguardi** (4 sfide su 5 consecutive risolte in una fascia) sostituiscono gli attestati di livello e il Diploma finale; a fine livello una finestra chiede come continuare.
 - Livelli a difficoltà crescente, sempre aperti (si sceglie dove andare) e sempre rigiocabili.
 - Suggerimento sempre disponibile.
 - Stesso aspetto (token CSS) e stessi moduli JS in tutte le app, così sembrano un unico set.
@@ -45,7 +46,7 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 
 - Le app 01 e 02 sono file singoli (Tailwind CDN + Google Fonts) e restano così: non vengono modificate.
 - Impostazioni di suite in localStorage alla chiave `circuit_suite_common_settings_v1`; impostazioni di app a `circuit_suite_app_<nome>_v1`.
-- Layout a tre fasce (avanzamento | area di lavoro | domanda), livelli da 20 domande, livelli sempre aperti (si può passare a un altro livello con «Provalo»), nessun punteggio, nessuna vita e nessuna ripartenza: una svista è solo un messaggio per riprovare. Attestato di livello e di fine percorso.
+- Layout a tre fasce (avanzamento | area di lavoro | domanda), livelli da 20 domande, livelli sempre aperti (si può passare a un altro livello con «Provalo»), nessun punteggio, nessuna vita e nessuna ripartenza: una svista è solo un messaggio per riprovare. 
 - Nota: le due app usano nomi di campo diversi per le stesse opzioni (`fontScale`/`textSize`, `reducedMotion`/`reduceMotion`, `showShortcuts`/`showKbdHints`); `shared/js/settings.js` li legge e li scrive entrambi.
 
 

@@ -94,14 +94,6 @@ const APP = {
     }
   },
 
-  finalSkills: (totMistakes) => [
-    'Analisi topologica completa di strisce a–e, f–j e binari +/−',
-    'Progettazione di ponti indiretti su reti multi-nodo complesse',
-    `Gestione accurata delle connessioni (${totMistakes} sviste totali su ${TOTAL_QUESTIONS} prove)`,
-    'Applicazione rigorosa della continuità elettrica senza cortocircuiti diretti',
-    'Percorsi a due fili tramite nodi intermedi evitando collegamenti indesiderati'
-  ],
-
   // ---- ganci richiesti dal guscio ----
   coordLabels: (q) => [HOLE_MAP[q.pointA].shortLabel, HOLE_MAP[q.pointB].shortLabel],
   pillText: (q) => (q.wires.length === 1 ? '1 ponticello presente' : `${q.wires.length} ponticelli presenti`),

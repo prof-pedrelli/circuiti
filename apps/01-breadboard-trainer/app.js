@@ -1197,13 +1197,6 @@ const APP = {
     3: { title: 'Livello 3 · Avanzato', shortName: 'Avanzato', description: '4–5 fili blu · 2–3 resistenze. Reti articolate.', skills: LEVEL_SKILLS[2] }
   },
 
-  finalSkills: (totMistakes) => [
-    'Strisce orizzontali, solco centrale e binari + e −',
-    'Nodi equipotenziali multi-ponticello',
-    'Percorsi chiusi tramite resistenze e diagnosi dei circuiti aperti',
-    `Tutti e 3 i livelli superati (${totMistakes} sviste totali su 60 prove)`
-  ],
-
   coordLabels: (q) => [q.holeA.shortLabel, q.holeB.shortLabel],
   pillText: (q) => {
     const w = q.wires.length, r = q.resistors.length;

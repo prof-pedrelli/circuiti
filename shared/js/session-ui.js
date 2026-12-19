@@ -150,7 +150,7 @@ LogicaLab.sessionUI = (function () {
     if (!main) return;
     const box = el('section', 'mb-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 flex flex-wrap items-center gap-3');
     box.setAttribute('aria-label', 'Sessione di allenamento');
-    box.hidden = true;
+    box.classList.add('hidden');            // con Tailwind «flex» batte [hidden]: si nasconde con la classe
     const txt = el('p', 'flex-1 min-w-[16rem] text-sm text-slate-800');
     const row = el('div', 'flex flex-wrap gap-2');
     box.append(txt, row);
@@ -159,7 +159,7 @@ LogicaLab.sessionUI = (function () {
     function show(text, buttons) {
       txt.textContent = text; row.textContent = '';
       buttons.forEach(b => row.appendChild(b));
-      box.hidden = false;
+      box.classList.remove('hidden');
     }
     function laterOff() { try { sessionStorage.setItem(BANNER_OFF, '1'); } catch (e) { /* ignora */ } update(); }
     function isOff() { try { return sessionStorage.getItem(BANNER_OFF) === '1'; } catch (e) { return false; } }
@@ -176,10 +176,10 @@ LogicaLab.sessionUI = (function () {
           ]);
           return;
         }
-        box.hidden = true;
+        box.classList.add('hidden');
         return;
       }
-      if (isOff()) { box.hidden = true; return; }
+      if (isOff()) { box.classList.add('hidden'); return; }
       const inPausa = S().list().filter(x => x.status === 'in pausa')[0];
       if (inPausa) {
         show('Hai una sessione in pausa: ' + etichetta(inPausa) + ' (' + plural(inPausa.total, 'sfida', 'sfide') + '). Vuoi riprenderla?', [
@@ -212,6 +212,7 @@ LogicaLab.sessionUI = (function () {
     const title = el('p', 'text-sm font-bold text-slate-900');
     const meta = el('p', 'text-xs text-slate-600');
     const goal = el('p', 'text-xs text-slate-600');
+    const tragBox = el('div', 'flex flex-wrap gap-2');
     const actions = el('div', 'flex flex-wrap gap-2');
     actions.append(
       btn('Resoconto', BTN, () => { const s = S().summary(); if (s) openResoconto({ id: s.id }); }),
@@ -220,7 +221,7 @@ LogicaLab.sessionUI = (function () {
     actions2.append(
       btn('Titolo e obiettivo', BTN_SOFT, () => { const s = S().summary(); if (s) startDialog({ edit: s.id }); }),
       btn('Nuova sessione', BTN_SOFT, () => startDialog()));
-    ses.append(title, meta, goal, actions, actions2);
+    ses.append(title, meta, goal, tragBox, actions, actions2);
 
     const othersBox = el('div', 'space-y-1.5 pt-2 border-t border-slate-200');
     othersBox.appendChild(el('h3', 'text-[11px] font-bold text-slate-500', 'Altre sessioni su questo dispositivo'));
@@ -258,6 +259,13 @@ LogicaLab.sessionUI = (function () {
         const g = S().goalStatus(s);
         goal.textContent = g.text ? 'Obiettivo: ' + g.text + (g.reached ? ', raggiunto!' : '.') : 'Allenamento libero.';
         goal.hidden = false;
+        // Traguardi: si ricalcolano dagli schemi, quindi non si perdono
+        const sig = S().traguardi().map(t => t.app + '|' + t.fascia).join(';');
+        if (tragBox.dataset.sig !== sig) {
+          tragBox.dataset.sig = sig;
+          tragBox.textContent = '';
+          S().traguardi().forEach(t => tragBox.appendChild(btn('★ Traguardo ' + t.fasciaNome + ': ' + t.appTitle.replace(/:.*$/, ''), BTN, () => openTraguardo({ app: t.app, fascia: t.fascia }))));
+        }
       }
       renderOthers();
     }
@@ -369,5 +377,67 @@ LogicaLab.sessionUI = (function () {
     redraw();
   }
 
-  return { startDialog, mountPanel, initBanner, openResoconto, renderLine: riga };
+  /* ---------- Traguardo: foglio dorato (viola per Maestro) ---------- */
+  function drawTraguardo(canvas, data) {
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const t = data.traguardo || {};
+    const maestro = t.fascia === 'maestro';
+    const C = maestro
+      ? { sfondo: '#faf7ff', cornice: '#5b2fa0', filetto: '#d9c3ff', marchio: '#5b2fa0', stelle: '#b45309', nome: '#5b2fa0', riga: '#d9c3ff' }
+      : { sfondo: '#fffdf5', cornice: '#b45309', filetto: '#f2d27a', marchio: '#8a5200', stelle: '#b45309', nome: '#8a5200', riga: '#ead9a8' };
+    ctx.fillStyle = C.sfondo; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.cornice; ctx.lineWidth = maestro ? 22 : 14; ctx.strokeRect(50, 50, W - 100, H - 100);
+    ctx.strokeStyle = C.filetto; ctx.lineWidth = 4; ctx.strokeRect(80, 80, W - 160, H - 160);
+    if (maestro) { ctx.strokeStyle = C.stelle; ctx.lineWidth = 3; ctx.strokeRect(104, 104, W - 208, H - 208); }
+    centered(ctx, '◆  SUITE CIRCUITI  ◆', 250, 46, '700', C.marchio, 1200);
+    centered(ctx, 'Traguardo ' + (t.fasciaNome || ''), 390, 120, '700', '#0f172a', 1400);
+    centered(ctx, maestro ? '★  ★  ★  ★  ★' : '★  ★  ★', 490, 56, '400', C.stelle, 800);
+    const name = (data.name || '').trim() || '………………………………';
+    centered(ctx, name, 640, 110, '700', C.nome, 1300);
+    ctx.strokeStyle = C.riga; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(400, 680); ctx.lineTo(W - 400, 680); ctx.stroke();
+    centered(ctx, 'ha raggiunto il Traguardo ' + (t.fasciaNome || ''), 780, 50, '400', '#0f172a', 1350);
+    centered(ctx, 'in «' + (t.appTitle || '') + '»', 850, 50, '400', '#0f172a', 1350);
+    centered(ctx, 'risolvendo con sicurezza la maggior parte delle ultime sfide', 940, 38, '400', '#64748b', 1350);
+    centered(ctx, dateText(t.at || Date.now()), 1140, 36, '400', '#64748b', 900);
+  }
+
+  function openTraguardo(opts) {
+    const sid = opts.id || ((S().summary() || {}).id);
+    const t = S().traguardi(sid).filter(x => x.app === opts.app && x.fascia === opts.fascia)[0];
+    if (!t) return;
+    const sum = sid ? S().summary(sid) : null;
+    const info = { name: sum ? sum.name : S().getName(), traguardo: t };
+    const wrap = el('div', 'space-y-4');
+    const input = el('input', INPUT);
+    input.type = 'text'; input.id = 'trag-name'; input.maxLength = 40; input.value = info.name || '';
+    const canvas = el('canvas', 'w-full h-auto rounded-xl border border-slate-200');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Anteprima del Traguardo');
+    const base = 'traguardo-' + t.fascia + '-' + t.app;
+    wrap.append(field('Nome da scrivere sul Traguardo', input), canvas,
+      btn('Scarica PNG', BTN_MAIN, () => canvas.toBlob(b => download(b, base + '.png'), 'image/png')));
+    function redraw() { info.name = input.value; drawTraguardo(canvas, info); }
+    input.addEventListener('input', () => { if (sid) S().rename(sid, input.value); else S().setName(input.value); rememberName(input.value); redraw(); });
+    modal('Il tuo Traguardo', wrap, true);
+    redraw();
+  }
+
+  /* ---------- Fine del livello: nessun attestato, si sceglie come continuare ---------- */
+  function levelEnd(o) {
+    const wrap = el('div', 'space-y-4');
+    wrap.appendChild(el('p', 'text-sm text-slate-700 leading-relaxed',
+      'Hai esaminato tutte le ' + o.total + ' sfide del ' + o.title + ': ' + o.solved + (o.solved === 1 ? ' risolta' : ' risolte') + '. Come vuoi continuare?'));
+    const col = el('div', 'flex flex-col gap-2 items-stretch');
+    let dlg;
+    const act = (fn) => () => { dlg.close(); fn(); };
+    col.appendChild(btn('Altre sfide di questo livello', BTN_MAIN, act(o.again)));
+    (o.levels || []).forEach(l => col.appendChild(btn('Provo il ' + l.title, BTN, act(() => o.go(l.n)))));
+    col.appendChild(btn('Scarica il resoconto', BTN, () => openResoconto({})));
+    wrap.appendChild(col);
+    dlg = modal('Livello completato', wrap);
+  }
+
+  return { startDialog, mountPanel, initBanner, openResoconto, openTraguardo, levelEnd, renderLine: riga };
 })();
