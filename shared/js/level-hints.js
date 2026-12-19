@@ -44,6 +44,39 @@ LogicaLab.levelHints = (function () {
     return { box: b, row: row };
   }
 
+  /* ---------- Maestro: l'unico livello che si apre con un patto (regole in shared/core/levels.js) ---------- */
+  function maestroLevel() { return ok() ? L().livelloDiFascia(app, 'maestro') : null; }
+  function isMaestro(n) { const m = maestroLevel(); return Boolean(m) && String(n) === String(m); }
+  function isLocked(n) { return isMaestro(n) && S().maestroMancano(cfg.appId).length > 0; }
+  function scegliObiettivo() { const s = S().summary(); LogicaLab.sessionUI.startDialog(s ? { edit: s.id } : undefined); }
+
+  function noteBox(testo, azione, extraCls) {
+    const holder = document.getElementById('level-note');
+    if (!holder) return;
+    holder.textContent = '';
+    const b = box(testo, azione, extraCls);
+    const okBtn = el('button', BTN_SOFT, 'Ho capito'); okBtn.type = 'button';
+    okBtn.addEventListener('click', () => { holder.textContent = ''; });
+    b.row.appendChild(okBtn);
+    holder.appendChild(b.box);
+  }
+
+  /* Prima di cambiare livello: si può entrare? Per Maestro con il patto incompleto no, e una nota dice che cosa manca. */
+  function canEnter(n) {
+    if (!ok() || !isMaestro(n)) return true;
+    const mancano = S().maestroMancano(cfg.appId);
+    if (!mancano.length) return true;
+    noteBox(M().say('maestro-manca', S().tone(), { mancano: mancano }),
+      mancano.indexOf('obiettivo') >= 0 ? { testo: 'Scegli un obiettivo', fai: scegliObiettivo } : null);
+    return false;
+  }
+  /* Dopo il via libera: benvenuto in Maestro, oppure l'avviso gentile del livello forzato. */
+  function announce(n) {
+    if (!ok()) return;
+    if (isMaestro(n)) noteBox(M().say('maestro-benvenuto', S().tone()), null, 'maestro-in');
+    else checkChoice(n);
+  }
+
   /* ---------- Avviso gentile quando si sceglie un livello più alto di quello suggerito ---------- */
   function checkChoice(levelNum) {
     const holder = document.getElementById('level-note');
@@ -99,5 +132,5 @@ LogicaLab.levelHints = (function () {
     holder.appendChild(b.box);
   }
 
-  return { init: init, checkChoice: checkChoice, afterAnswer: afterAnswer, clear: clear };
+  return { init: init, checkChoice: checkChoice, canEnter: canEnter, announce: announce, isLocked: isLocked, afterAnswer: afterAnswer, clear: clear };
 })();

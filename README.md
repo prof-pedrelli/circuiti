@@ -28,6 +28,7 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 - Nessun timer, nessun punteggio negativo, nessun rosso: gli errori sono "riprova" in arancione.
 - Sessioni di allenamento (obiettivo, 4 ore, Resoconto di allenamento): modello nel nucleo comune (`shared/core/session.js`, copiato da Logica Lab), interfaccia in `shared/js/session-ui.js`, registro delle app in `shared/js/suite-registry.js`.
 - Livello suggerito (`shared/js/level-hints.js`, regole e messaggi del nucleo comune): avviso gentile se si sceglie un livello più alto di quello suggerito e, dopo una risposta, invito a provare un livello più alto o più facile. I **Traguardi** (4 sfide su 5 consecutive risolte in una fascia) sostituiscono gli attestati di livello e il Diploma finale; a fine livello una finestra chiede come continuare.
+- **Maestro** (livello 4 di Connector, fascia `maestro` in `shared/js/suite-registry.js`) è l'unico livello che si apre con un patto: una sessione con obiettivo raggiunto, 10 sfide Avanzato risolte, un obiettivo nella sessione di questa scheda (`maestroMancano`, nel nucleo comune). Se manca qualcosa, una nota lo spiega con il pulsante «Scegli un obiettivo»; quando è aperto compare un benvenuto con una comparsa morbida. Il Trainer non ha Maestro.
 - Livelli a difficoltà crescente, sempre aperti (si sceglie dove andare) e sempre rigiocabili.
 - Suggerimento sempre disponibile.
 - Stesso aspetto (token CSS) e stessi moduli JS in tutte le app, così sembrano un unico set.

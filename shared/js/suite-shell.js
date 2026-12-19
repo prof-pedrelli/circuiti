@@ -523,7 +523,9 @@ function renderSidebar() {
       const m = APP.levelMeta[l];
       const isActive = l === state.currentLevel;
       const goBtn = `<button type="button" data-go-level="${l}" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">Provalo</button>`;
-      const statusTag = isActive ? '<span class="text-[11px] font-bold text-indigo-600">In corso</span>' : goBtn;
+      const locked = window.LogicaLab && LogicaLab.levelHints && LogicaLab.levelHints.isLocked(l);
+      const lockBtn = `<button type="button" data-go-level="${l}" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100 transition">Si apre con un patto</button>`;
+      const statusTag = isActive ? '<span class="text-[11px] font-bold text-indigo-600">In corso</span>' : (locked ? lockBtn : goBtn);
       const box = isActive ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200/80 bg-slate-50/50';
       return `
         <div class="rounded-xl border p-2.5 ${box}">
@@ -728,6 +730,17 @@ function nextStep() {
   refreshAllUI();
 }
 
+/* Cambio di livello: i livelli sono sempre aperti, tranne Maestro (si apre con un patto, vedi level-hints.js). */
+function requestLevel(target, opts) {
+  if (target === state.currentLevel) return;
+  const hints = window.LogicaLab && LogicaLab.levelHints;
+  if (hints && !hints.canEnter(target)) return;
+  const inProgress = state.results.some((r) => r === 'correct' || r === 'wrong');
+  if (inProgress && !(opts && opts.noConfirm) && !window.confirm('Cambiando livello ricominci con un nuovo gruppo di sfide. Vuoi andare?')) return;
+  if (hints) hints.announce(target);
+  startLevel(target);
+}
+
 function startLevel(level) {
   state.currentLevel = level;
   state.questionIndex = 0;
@@ -751,7 +764,7 @@ function completeCurrentLevel() {
       total: QUESTIONS_PER_LEVEL,
       levels: LEVEL_IDS.filter((l) => l !== lvl).map((l) => ({ n: l, title: APP.levelMeta[l].title })),
       again: () => startLevel(lvl),
-      go: (n) => startLevel(n)
+      go: (n) => requestLevel(n, { noConfirm: true })
     });
   } else {
     startLevel(lvl);
@@ -826,12 +839,7 @@ function bindSuiteEvents() {
   $('levels-roadmap').addEventListener('click', (e) => {
     const go = e.target.closest('[data-go-level]');
     if (!go) return;
-    const target = Number(go.getAttribute('data-go-level'));
-    const inProgress = state.results.some((r) => r === 'correct' || r === 'wrong');
-    if (target === state.currentLevel) return;
-    if (inProgress && !window.confirm('Cambiando livello ricominci con un nuovo gruppo di sfide. Vuoi andare?')) return;
-    if (window.LogicaLab && LogicaLab.levelHints) LogicaLab.levelHints.checkChoice(target);
-    startLevel(target);
+    requestLevel(Number(go.getAttribute('data-go-level')));
   });
 
   // Tastiera: Esc chiude le finestre, Invio verifica o passa avanti
@@ -868,8 +876,9 @@ window.addEventListener('DOMContentLoaded', () => {
     LogicaLab.levelHints.init({
       appId: APP.id,
       levelName: (n) => (APP.levelMeta[n] || {}).shortName || '',
-      goTo: (n) => startLevel(n)
+      goTo: (n) => requestLevel(n, { noConfirm: true })
     });
   }
+  document.addEventListener('logicalab:session', renderSidebar);
   startLevel(1);
 });
