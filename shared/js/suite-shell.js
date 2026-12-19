@@ -34,8 +34,7 @@ const COMMON_APP_DEFAULTS = {
   showCount: true,
   showHint: true,
   showExample: true,
-  allowDefer: true,
-  maxMistakes: 3
+  allowDefer: true
 };
 
 // Vecchi nomi dei campi (versioni precedenti delle app) -> nomi attuali
@@ -82,7 +81,6 @@ const state = {
   questions: [],
   results: Array(QUESTIONS_PER_LEVEL).fill(null), // null | 'deferred' | 'correct' | 'wrong'
   mistakesInLevel: 0,
-  score: 0,
   answered: false,
   lastOutcome: null,
   levelStartTime: Date.now(),
@@ -94,7 +92,6 @@ const state = {
 };
 
 const currentQuestion = () => state.questions[state.questionIndex];
-const maxMistakes = () => Number(appSettings.maxMistakes) || 3;
 
 /* -------------------------------------------------------------------------
  * Audio sintetizzato (Web Audio API, nessun file esterno)
@@ -186,11 +183,7 @@ function appSettingItems() {
     { key: 'showExample', type: 'toggle', label: 'Mostra aiuto in caso di svista', desc: 'Spiega o suggerisce la soluzione dopo l\'errore' },
     { key: 'allowDefer', type: 'toggle', label: 'Sfide in sospeso', desc: 'Consente di rimandare una sfida alla fine del livello' }
   ];
-  const mistakes = {
-    key: 'maxMistakes', type: 'select', label: 'Sviste prima del riavvio', desc: 'Tentativi concessi per livello',
-    options: [['2', '2 sviste'], ['3', '3 sviste'], ['5', '5 sviste']]
-  };
-  return [...common, ...(APP.extraSettings || []), mistakes];
+  return [...common, ...(APP.extraSettings || [])];
 }
 
 function buildPage() {
@@ -236,30 +229,18 @@ function buildPage() {
               Livello 1 · Base
             </span>
             <span id="question-counter" class="text-xs font-bold text-slate-500">
-              Sfida 1 / 20
+              Sfida 1
             </span>
           </div>
 
           <!-- Griglia 5x4 avanzamento domande -->
           <div>
             <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-2">
-              <span>Avanzamento livello</span>
-              <span id="level-progress-pct">0%</span>
+              <span>Le tue sfide</span>
+              <span id="level-progress-text"></span>
             </div>
             <div id="progress-grid" class="grid grid-cols-5 gap-1.5">
               <!-- Popolato via JS -->
-            </div>
-          </div>
-
-          <!-- Punteggio e Tentativi residui -->
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-              <div class="text-[11px] font-medium text-slate-500">Punteggio</div>
-              <div id="score-display" class="text-lg font-extrabold text-slate-900 mt-0.5">0 pt</div>
-            </div>
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-              <div class="text-[11px] font-medium text-slate-500">Tentativi residui</div>
-              <div id="hearts-display" class="text-base font-bold mt-0.5 tracking-tight">❤️❤️❤️</div>
             </div>
           </div>
         </div>
@@ -381,7 +362,7 @@ function buildPage() {
       <div class="p-5 space-y-3 text-sm text-slate-600 leading-relaxed">
         ${APP.rulesHTML}
         <p class="text-xs text-slate-500">
-          Ogni livello ha <strong>20 sfide</strong>. Hai <strong id="rules-max-mistakes">3</strong> tentativi per livello: alla svista finale riparti dalla sfida 1 del livello corrente con un nuovo set di circuiti. Puoi lasciare in sospeso una sfida e riprenderla più tardi.
+          Ogni livello ha <strong>20 sfide</strong>. Non ci sono vite né punteggi: se una sfida non riesce, leggi il suggerimento e vai avanti con calma. Puoi lasciare in sospeso una sfida e riprenderla più tardi, e puoi cambiare livello quando vuoi.
         </p>
       </div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
@@ -580,7 +561,6 @@ function applySettingsToDOM() {
 
   document.getElementById('audio-icon').textContent = suiteSettings.soundEnabled ? '🔊' : '🔇';
   document.getElementById('audio-label').textContent = suiteSettings.soundEnabled ? 'Audio ON' : 'Audio OFF';
-  document.getElementById('rules-max-mistakes').textContent = String(maxMistakes());
 
   document.getElementById('set-student-name').value = suiteSettings.studentName || '';
   document.getElementById('set-sound').checked = Boolean(suiteSettings.soundEnabled);
@@ -606,10 +586,11 @@ function renderSidebar() {
   const meta = APP.levelMeta[state.currentLevel];
 
   document.getElementById('badge-level').textContent = meta.title;
-  document.getElementById('question-counter').textContent = `Sfida ${state.questionIndex + 1} / ${QUESTIONS_PER_LEVEL}`;
+  document.getElementById('question-counter').textContent = `Sfida ${state.questionIndex + 1}`;
 
   const completedCount = state.results.filter((r) => r === 'correct').length;
-  document.getElementById('level-progress-pct').textContent = `${Math.round((completedCount / QUESTIONS_PER_LEVEL) * 100)}%`;
+  document.getElementById('level-progress-text').textContent =
+    `${completedCount} ${completedCount === 1 ? 'risolta' : 'risolte'} · ${QUESTIONS_PER_LEVEL - completedCount} da fare`;
 
   document.getElementById('progress-grid').innerHTML = state.results
     .map((res, idx) => {
@@ -619,10 +600,12 @@ function renderSidebar() {
       let titleAttr = `Sfida ${idx + 1}`;
       if (res === 'correct') {
         cls = 'bg-emerald-500 text-white border-emerald-600';
+        content = '<span aria-hidden="true">✓</span>';
         titleAttr += ' · Completata';
       } else if (res === 'wrong') {
         cls = 'bg-indigo-100 text-indigo-800 border-indigo-300';
-        titleAttr += ' · Svista';
+        content = '<span aria-hidden="true">•</span>';
+        titleAttr += ' · Da rivedere';
       } else if (res === 'deferred') {
         cls = 'bg-slate-100 text-slate-800 border-slate-400 border-dashed';
         content = `<span class="inline-flex items-center gap-0.5">${idx + 1}<svg class="w-2.5 h-2.5 text-slate-700 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><polygon points="6,1.5 11,10.5 1,10.5"/></svg></span>`;
@@ -633,28 +616,22 @@ function renderSidebar() {
       if (isNavigable) {
         cls += ' cursor-pointer hover:bg-slate-200 hover:border-slate-500 transition';
         titleAttr += res === 'deferred' ? ' · Clicca per riprendere subito' : ' · Clicca per aprire questa sfida';
-        return `<button type="button" data-jump-question="${idx}" title="${titleAttr}" class="h-7 w-full rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</button>`;
+        return `<button type="button" data-jump-question="${idx}" title="${titleAttr}" aria-label="${titleAttr}" class="h-7 w-full rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</button>`;
       }
-      return `<div title="${titleAttr}" class="h-7 rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</div>`;
+      return `<div title="${titleAttr}" aria-label="${titleAttr}"${isCurrent ? ' aria-current="step"' : ''} class="h-7 rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</div>`;
     })
     .join('');
-
-  document.getElementById('score-display').textContent = `${state.score} pt`;
-
-  const remaining = Math.max(0, maxMistakes() - state.mistakesInLevel);
-  document.getElementById('hearts-display').innerHTML =
-    '❤️'.repeat(remaining) + `<span class="opacity-30">${'🤍'.repeat(Math.max(0, maxMistakes() - remaining))}</span>`;
 
   document.getElementById('levels-roadmap').innerHTML = LEVEL_IDS
     .map((l) => {
       const m = APP.levelMeta[l];
       const isActive = l === state.currentLevel;
       const isDone = Boolean(state.levelStats[l]);
-      let statusTag = '<span class="text-[11px] text-slate-400">In programma</span>';
+      const goBtn = `<button type="button" data-go-level="${l}" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">Provalo</button>`;
+      let statusTag = isActive ? '<span class="text-[11px] font-bold text-indigo-600">In corso</span>' : goBtn;
       if (isDone) {
-        statusTag = `<button type="button" data-open-level-cert="${l}" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">📜 Attestato</button>`;
-      } else if (isActive) {
-        statusTag = '<span class="text-[11px] font-bold text-indigo-600">In corso</span>';
+        const certBtn = `<button type="button" data-open-level-cert="${l}" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">📜 Attestato</button>`;
+        statusTag = `<span class="inline-flex items-center gap-1.5">${certBtn}${isActive ? '' : goBtn}</span>`;
       }
       const box = isActive ? 'border-indigo-300 bg-indigo-50/50' : isDone ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200/80 bg-slate-50/50';
       return `
@@ -712,8 +689,7 @@ function renderRightPanel() {
     btnVerify.classList.add('hidden');
     btnNext.classList.remove('hidden');
     const label = document.getElementById('btn-next-label');
-    if (state.mistakesInLevel >= maxMistakes()) label.textContent = 'Ricomincia il livello';
-    else if (findNextUnresolvedIndex(state.questionIndex) === -1 && state.lastOutcome === 'correct') label.textContent = 'Vedi attestato livello';
+    if (findNextUnresolvedIndex(state.questionIndex) === -1 && state.lastOutcome === 'correct') label.textContent = 'Vedi attestato livello';
     else label.textContent = 'Prossima sfida';
   } else {
     btnVerify.classList.toggle('hidden', Boolean(APP.noVerifyButton));
@@ -748,9 +724,6 @@ function renderFeedbackBox() {
     if (fb.exampleHTML && appSettings.showExample) {
       example.classList.remove('hidden');
       example.innerHTML = fb.exampleHTML;
-    }
-    if (state.mistakesInLevel >= maxMistakes()) {
-      body += `<br><br><span class="font-semibold text-indigo-800">Hai raggiunto ${maxMistakes()} sviste in questo livello: al prossimo clic ripartirai con calma dalla sfida 1.</span>`;
     }
   }
   document.getElementById('feedback-body').innerHTML = body;
@@ -791,7 +764,6 @@ function submitResult(isCorrect, outcome) {
   state.lastOutcome = isCorrect ? 'correct' : outcome || 'wrong';
   if (isCorrect) {
     state.results[state.questionIndex] = 'correct';
-    state.score += 100 + state.currentLevel * 10;
     playTone('success');
   } else {
     state.results[state.questionIndex] = 'wrong';
@@ -843,11 +815,6 @@ function jumpToQuestion(targetIdx) {
 function nextStep() {
   if (!state.answered) return;
 
-  if (state.mistakesInLevel >= maxMistakes()) {
-    startLevel(state.currentLevel);
-    return;
-  }
-
   const nextIdx = findNextUnresolvedIndex(state.questionIndex);
 
   if (nextIdx === -1 && state.lastOutcome === 'correct') {
@@ -884,7 +851,6 @@ function completeCurrentLevel() {
 
   state.levelStats[lvl] = {
     level: lvl,
-    score: state.score,
     mistakes: state.mistakesInLevel,
     accuracy,
     elapsedSec,
@@ -956,7 +922,7 @@ function renderCertificateContent() {
     const avgAcc = Math.round(stats.reduce((a, s) => a + s.accuracy, 0) / NUM_LEVELS);
 
     el('cert-metrics').innerHTML =
-      metricBox('Sfide risolte', `${TOTAL_QUESTIONS} / ${TOTAL_QUESTIONS}`, 'gold') + metricBox('Punteggio totale', `${state.score} pt`, 'gold') +
+      metricBox('Sfide risolte', `${TOTAL_QUESTIONS} / ${TOTAL_QUESTIONS}`, 'gold') + metricBox('Livelli', `${NUM_LEVELS} / ${NUM_LEVELS}`, 'gold') +
       metricBox('Precisione media', `${avgAcc}%`, 'gold') + metricBox('Tempo totale', formatDuration(totTime), 'gold');
     el('cert-skills').innerHTML = APP.finalSkills(totMistakes)
       .map((sk) => `<li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">✓</span><span>${sk}</span></li>`).join('');
@@ -970,7 +936,7 @@ function renderCertificateContent() {
 
     const meta = APP.levelMeta[lvl];
     const stat = state.levelStats[lvl] || {
-      score: state.score, mistakes: state.mistakesInLevel, accuracy: 100, elapsedSec: 30,
+      mistakes: state.mistakesInLevel, accuracy: 100, elapsedSec: 30,
       dateStr: new Date().toLocaleDateString('it-IT'), code: `${APP.brand}-L${lvl}-0000`
     };
     const borderCol = LEVEL_BORDER[(lvl - 1) % 4];
@@ -987,7 +953,7 @@ function renderCertificateContent() {
     el('cert-description').innerHTML = `ha completato con successo tutte le <strong>20 sfide del ${meta.title}</strong> di ${APP.name}: ${APP.certTopic}.`;
 
     el('cert-metrics').innerHTML =
-      metricBox('Sfide superate', '20 / 20') + metricBox('Punteggio', `${stat.score} pt`) +
+      metricBox('Sfide superate', '20 / 20') + metricBox('Livello', meta.shortName) +
       metricBox('Precisione', `${stat.accuracy}%`) + metricBox('Tempo livello', formatDuration(stat.elapsedSec));
     el('cert-skills').innerHTML = meta.skills
       .map((sk) => `<li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>${sk}</span></li>`).join('');
@@ -1011,7 +977,7 @@ function downloadCertificatePNG() {
   const accent = isFinal ? '#d97706' : LEVEL_HEX[(lvl - 1) % 4];
   const studentName = (suiteSettings.studentName || '').trim() || 'Studente / Studentessa';
   const stat = state.levelStats[lvl] || {
-    score: state.score, accuracy: 100, elapsedSec: 30,
+    accuracy: 100, elapsedSec: 30,
     dateStr: new Date().toLocaleDateString('it-IT'), code: `${APP.brand}-L${lvl}-0000`
   };
 
@@ -1055,8 +1021,8 @@ function downloadCertificatePNG() {
   );
 
   const boxes = isFinal
-    ? [['SFIDE RISOLTE', `${TOTAL_QUESTIONS} / ${TOTAL_QUESTIONS}`], ['PUNTEGGIO', `${state.score} pt`], ['LIVELLI', `${NUM_LEVELS} / ${NUM_LEVELS}`], ['STATO', 'Completato']]
-    : [['SFIDE RISOLTE', '20 / 20'], ['PUNTEGGIO', `${stat.score} pt`], ['PRECISIONE', `${stat.accuracy}%`], ['TEMPO', formatDuration(stat.elapsedSec)]];
+    ? [['SFIDE RISOLTE', `${TOTAL_QUESTIONS} / ${TOTAL_QUESTIONS}`], ['LIVELLI', `${NUM_LEVELS} / ${NUM_LEVELS}`], ['STATO', 'Completato'], ['TEMPO', formatDuration(LEVEL_IDS.reduce((a, l) => a + ((state.levelStats[l] || {}).elapsedSec || 0), 0))]]
+    : [['SFIDE RISOLTE', '20 / 20'], ['LIVELLO', APP.levelMeta[lvl].shortName], ['PRECISIONE', `${stat.accuracy}%`], ['TEMPO', formatDuration(stat.elapsedSec)]];
   boxes.forEach((b, idx) => {
     const bx = 100 + idx * 305;
     const by = 560;
@@ -1153,6 +1119,14 @@ function bindSuiteEvents() {
 
   // Attestati
   $('levels-roadmap').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go-level]');
+    if (go) {
+      // I livelli sono sempre aperti: si può andare dove si vuole, ricominciando con sfide nuove.
+      const target = Number(go.getAttribute('data-go-level'));
+      const inProgress = state.results.some((r) => r === 'correct' || r === 'wrong');
+      if (target !== state.currentLevel && (!inProgress || window.confirm('Cambiando livello ricominci con un nuovo gruppo di sfide. Vuoi andare?'))) startLevel(target);
+      return;
+    }
     const btn = e.target.closest('[data-open-level-cert]');
     if (btn) openCertificateModal('level', Number(btn.getAttribute('data-open-level-cert')));
   });
@@ -1171,7 +1145,6 @@ function bindSuiteEvents() {
     const modal = $('modal-certificate');
     if (state.certViewMode === 'final') {
       modal.classList.add('hidden');
-      state.score = 0;
       state.levelStats = Object.fromEntries(LEVEL_IDS.map((l) => [l, null]));
       state.seenIntros = new Set();
       state.finalCertCode = newFinalCode();

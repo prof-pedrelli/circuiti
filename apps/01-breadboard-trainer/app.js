@@ -13,7 +13,6 @@ const LEVELS = [
     maxWires: 2,
     minResistors: 1,
     maxResistors: 1,
-    maxMistakes: 3,
     totalQuestions: 20,
   },
   {
@@ -25,7 +24,6 @@ const LEVELS = [
     maxWires: 4,
     minResistors: 1,
     maxResistors: 2,
-    maxMistakes: 3,
     totalQuestions: 20,
   },
   {
@@ -37,7 +35,6 @@ const LEVELS = [
     maxWires: 5,
     minResistors: 2,
     maxResistors: 3,
-    maxMistakes: 3,
     totalQuestions: 20,
   },
 ];
