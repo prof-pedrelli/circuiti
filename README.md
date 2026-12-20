@@ -2,9 +2,12 @@
 
 Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadboard inclusa). Pensata per ragazzi delle scuole medie. HTML + CSS + JavaScript classici, nessuna dipendenza.
 
+**Sito pubblicato:** https://prof-pedrelli.github.io/circuiti/
+
 ## Struttura
 
 - `index.html` – home della suite (legge `apps.json`)
+- `.nojekyll` – file vuoto: GitHub Pages pubblica la cartella così com'è, senza Jekyll (serve per `apps/_template`)
 - `apps.json` – elenco delle app (id, titolo, descrizione, stato `existing`/`todo`)
 - `shared/css` – colori e componenti comuni (`tokens.css`, `components.css`)
 - `shared/js` – moduli comuni: `settings.js` (impostazioni di suite, compatibili con le app esistenti), `progress.js` (progressi), `feedback.js` (messaggi gentili), `ui.js` (header, barra livelli, caricamento JSON)
@@ -39,6 +42,14 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 1. Copia `apps/_template` in `apps/NN-nome`.
 2. Imposta `APP_ID` in `app.js` e titolo/livelli in `levels.json`.
 3. Aggiungi la voce in `apps.json`.
+
+## Pubblicazione
+
+Sito statico, nessun build: il CSS compilato (`shared/css/tailwind.css`) e i font sono già nel repo. Tutti i percorsi sono relativi, quindi funziona anche in una sottocartella come `/circuiti/`: non scrivere percorsi che iniziano con `/`.
+
+**GitHub Pages:** Settings → Pages → Source «Deploy from a branch», ramo `main`, cartella `/ (root)`. Si aggiorna da solo a ogni merge su `main`.
+
+Sessioni e impostazioni stanno nel `localStorage` del browser, separato per ogni indirizzo: non si condividono con altre pubblicazioni della suite.
 
 ## Provarla in locale
 
