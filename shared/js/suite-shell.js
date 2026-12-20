@@ -14,7 +14,6 @@ const NUM_LEVELS = LEVEL_IDS.length;
 const SUITE_SETTINGS_KEY = 'circuit_suite_common_settings_v1';
 
 const DEFAULT_SUITE_SETTINGS = {
-  studentName: '',
   soundEnabled: true,
   fontScale: 'normal',
   highContrast: false,
@@ -61,6 +60,8 @@ function writeStored(key, data) {
 const APP_DEFAULTS = { ...COMMON_APP_DEFAULTS, ...(APP.appDefaults || {}) };
 const APP_SETTINGS_KEY = APP.settingsKey;
 let suiteSettings = { ...DEFAULT_SUITE_SETTINGS, ...readStored(SUITE_SETTINGS_KEY) };
+// Il nome non sta più nelle impostazioni (versioni precedenti): ora appartiene alla sessione, come in Logica Lab.
+if ('studentName' in suiteSettings) { delete suiteSettings.studentName; writeStored(SUITE_SETTINGS_KEY, suiteSettings); }
 let appSettings = { ...APP_DEFAULTS, ...readStored(APP_SETTINGS_KEY) };
 
 /* -------------------------------------------------------------------------
@@ -378,11 +379,8 @@ function buildPage() {
             <h4 class="font-bold text-sm text-slate-900">Comuni a tutte le app</h4>
           </div>
 
-          <!-- Nome studente per attestati -->
-          <div>
-            <label for="set-student-name" class="block text-xs font-semibold text-slate-700 mb-1">Nome studente (per attestati)</label>
-            <input id="set-student-name" type="text" placeholder="Es. Giulia Bianchi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
+          <!-- Chi si allena: uno studente o una coppia (il blocco si monta da session-ui.js) -->
+          <div id="set-who"></div>
 
           <label class="flex items-center justify-between gap-3 cursor-pointer">
             <div>
@@ -458,7 +456,6 @@ function applySettingsToDOM() {
   document.getElementById('audio-icon').textContent = suiteSettings.soundEnabled ? '🔊' : '🔇';
   document.getElementById('audio-label').textContent = suiteSettings.soundEnabled ? 'Audio ON' : 'Audio OFF';
 
-  document.getElementById('set-student-name').value = suiteSettings.studentName || '';
   document.getElementById('set-sound').checked = Boolean(suiteSettings.soundEnabled);
   document.getElementById('set-text-size').value = suiteSettings.fontScale || 'normal';
   document.getElementById('set-high-contrast').checked = Boolean(suiteSettings.highContrast);
@@ -808,7 +805,16 @@ function bindSuiteEvents() {
   });
 
   // Impostazioni comuni
-  $('set-student-name').addEventListener('input', (e) => { suiteSettings.studentName = e.target.value; saveSuite(); });
+  const LL = window.LogicaLab;
+  if (LL && LL.sessionUI && LL.sessionUI.whoBlock && LL.session && LL.session.getWho) {
+    const who = LL.sessionUI.whoBlock({
+      idp: 'set', legend: 'Chi si allena', value: LL.session.getWho(),
+      help: 'Serve solo per scrivere il nome sul resoconto e sui Traguardi. Vale per la sessione in corso (scrivere un nome ne inizia una) e sparisce quando la sessione finisce.',
+      onChange: (w) => LL.session.setWho(w)
+    });
+    $('set-who').appendChild(who.el);
+    document.addEventListener('logicalab:session', () => who.set(LL.session.getWho()));
+  }
   $('set-sound').addEventListener('change', (e) => { suiteSettings.soundEnabled = e.target.checked; saveSuite(); applySettingsToDOM(); });
   $('set-text-size').addEventListener('change', (e) => { suiteSettings.fontScale = e.target.value; saveSuite(); applySettingsToDOM(); });
   $('set-high-contrast').addEventListener('change', (e) => { suiteSettings.highContrast = e.target.checked; saveSuite(); applySettingsToDOM(); });

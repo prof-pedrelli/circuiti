@@ -4,7 +4,7 @@
 export const SUITE_KEY = "circuit_suite_common_settings_v1";
 export const appKey = (name) => `circuit_suite_app_${name}_v1`;
 
-const DEFAULTS = { studentName: "", soundEnabled: true, fontScale: "normal", highContrast: false, reducedMotion: false, showShortcuts: true };
+const DEFAULTS = { soundEnabled: true, fontScale: "normal", highContrast: false, reducedMotion: false, showShortcuts: true };
 
 function readRaw(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } }
 

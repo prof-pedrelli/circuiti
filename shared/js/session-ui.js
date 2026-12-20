@@ -36,14 +36,10 @@ LogicaLab.sessionUI = (function () {
     return 'In questa sessione: ' + s.solved + (s.solved === 1 ? ' risolta' : ' risolte') + ' su ' + s.total +
       (s.total === 1 ? ' esaminata.' : ' esaminate.');
   }
-  function suiteName() { try { return (JSON.parse(localStorage.getItem('circuit_suite_common_settings_v1')) || {}).studentName || ''; } catch (e) { return ''; } }
-  function rememberName(v) {
-    try {
-      const k = 'circuit_suite_common_settings_v1';
-      const o = JSON.parse(localStorage.getItem(k)) || {};
-      o.studentName = v; localStorage.setItem(k, JSON.stringify(o));
-    } catch (e) { /* ignora */ }
-  }
+  /* Uno studente o una coppia: il plurale vale solo con «coppia» e due nomi (lo decide il nucleo: pair). */
+  function verbo(pair, uno, molti) { return pair ? molti : uno; }
+  /* I nomi come si salvano: senza spazi attorno. */
+  function puliti(w) { return { pair: !!w.pair, names: w.names.map(x => x.trim()) }; }
 
   /* ---------- Finestra generica ---------- */
   function modal(title, body, wide) {
@@ -78,6 +74,64 @@ LogicaLab.sessionUI = (function () {
     return w;
   }
 
+  /* ---------- «Chi si allena»: uno studente o una coppia ----------
+     opts = { idp (prefisso degli id, diverso per ogni blocco nella pagina), value: { pair, names: [primo, secondo] },
+              onChange(w) (a ogni modifica), legend, help }
+     Restituisce { el, get(), set(w), focus() }. set() non cambia ciò che si sta scrivendo in questo momento.
+     Stesso comportamento del blocco di Logica Lab (session-ui.js), con lo stile di Circuiti. */
+  function whoBlock(opts) {
+    const idp = opts.idp || 'who';
+    const box = el('fieldset', 'space-y-2');
+    box.appendChild(el('legend', 'text-xs font-semibold text-slate-700 mb-1', opts.legend || 'Chi si allena'));
+
+    const modes = el('div', 'flex flex-wrap items-center gap-2 text-sm text-slate-700');
+    function radio(value, text) {
+      const lab = el('label', 'flex items-center gap-2 cursor-pointer');
+      const r = el('input', 'w-4 h-4 accent-indigo-600');
+      r.type = 'radio'; r.name = idp + '-mode'; r.value = value;
+      lab.append(r, document.createTextNode(text));
+      modes.appendChild(lab);
+      return r;
+    }
+    const rUno = radio('uno', 'Uno studente');
+    const rCoppia = radio('coppia', 'Una coppia (due studenti)');
+
+    function campo(id) {
+      const w = el('div', 'space-y-1');
+      const lab = el('label', 'block text-xs font-semibold text-slate-700');
+      lab.htmlFor = id;
+      const inp = el('input', INPUT);
+      inp.type = 'text'; inp.id = id; inp.maxLength = 30; inp.autocomplete = 'off';
+      w.append(lab, inp);
+      return { w: w, lab: lab, inp: inp };
+    }
+    const c1 = campo(idp + '-nome1'), c2 = campo(idp + '-nome2');
+    const help = el('p', 'text-[11px] text-slate-500', opts.help ||
+      'Serve solo per scrivere il nome sul resoconto e sui Traguardi. Resta su questo dispositivo, dentro la sessione.');
+    box.append(modes, c1.w, c2.w, help);
+
+    function sync() {
+      const coppia = rCoppia.checked;
+      c1.lab.textContent = coppia ? 'Nome del primo studente' : 'Il tuo nome';
+      c2.lab.textContent = 'Nome del secondo studente';
+      c2.w.classList.toggle('hidden', !coppia);       // con Tailwind si nasconde con la classe, non con [hidden]
+    }
+    function get() { return { pair: rCoppia.checked, names: [c1.inp.value, c2.inp.value] }; }
+    function changed() { sync(); if (opts.onChange) opts.onChange(get()); }
+    function set(w) {
+      const n = (w && w.names) || [];
+      if (!box.contains(document.activeElement)) { rCoppia.checked = !!(w && w.pair); rUno.checked = !rCoppia.checked; }
+      if (document.activeElement !== c1.inp) c1.inp.value = n[0] || '';
+      if (document.activeElement !== c2.inp) c2.inp.value = n[1] || '';
+      sync();
+    }
+    [rUno, rCoppia].forEach(r => r.addEventListener('change', changed));
+    [c1.inp, c2.inp].forEach(i => i.addEventListener('input', changed));
+    rCoppia.checked = !!(opts.value && opts.value.pair); rUno.checked = !rCoppia.checked;
+    set(opts.value);
+    return { el: box, get: get, set: set, focus: () => c1.inp.focus() };
+  }
+
   /* ---------- Finestra «Inizia una sessione» / «Modifica la sessione» ---------- */
   function startDialog(opts) {
     const edit = opts && opts.edit;
@@ -86,9 +140,7 @@ LogicaLab.sessionUI = (function () {
 
     const form = el('form', 'space-y-4');
     form.noValidate = true;
-    const iName = el('input', INPUT);
-    iName.type = 'text'; iName.id = 'sd-name'; iName.maxLength = 40; iName.autocomplete = 'off';
-    iName.value = cur ? cur.name : (S().getName() || suiteName());
+    const who = whoBlock({ idp: 'sd', value: cur ? cur.who : S().getWho() });
     const iTitle = el('input', INPUT);
     iTitle.type = 'text'; iTitle.id = 'sd-title'; iTitle.maxLength = 50;
     iTitle.placeholder = 'Per esempio: Connector di oggi';
@@ -124,8 +176,7 @@ LogicaLab.sessionUI = (function () {
     const ok = el('button', BTN_MAIN, edit ? 'Salva' : 'Inizia');
     ok.type = 'submit';
     row.append(ok, btn('Annulla', BTN, () => dlg.close()));
-    form.append(field('Il tuo nome', iName, 'Serve solo per scriverlo sul resoconto. Resta su questo dispositivo.'),
-      field('Titolo della sessione (facoltativo)', iTitle), set, row);
+    form.append(who.el, field('Titolo della sessione (facoltativo)', iTitle), set, row);
 
     function scelto() {
       const clamp = (inp, max) => Math.max(1, Math.min(max, Math.round(Number(inp.value)) || 1));
@@ -135,13 +186,12 @@ LogicaLab.sessionUI = (function () {
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      const f = { name: iName.value.trim(), title: iTitle.value.trim(), goal: scelto() };
-      rememberName(f.name);
+      const f = { who: puliti(who.get()), title: iTitle.value.trim(), goal: scelto() };
       if (edit) S().setDetails(edit, f); else S().start(f);
       dlg.close();
     });
     const dlg = modal(edit ? 'Modifica la sessione' : 'Inizia una sessione', form);
-    iName.focus();
+    who.focus();
   }
 
   /* ---------- Riquadro in cima alla pagina ---------- */
@@ -277,18 +327,18 @@ LogicaLab.sessionUI = (function () {
   /* ---------- Resoconto di allenamento: anteprima su canvas e PNG ---------- */
   const W = 1754, H = 1240;
   function dateText(ts) { return new Date(ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }); }
-  function bodyLines(sum) {
-    if (!sum || sum.total === 0) return ['ha iniziato il suo allenamento sui circuiti'];
+  function bodyLines(sum, pair) {
+    if (!sum || sum.total === 0) return [verbo(pair, 'ha iniziato il suo', 'hanno iniziato il loro') + ' allenamento sui circuiti'];
     const n = sum.total;
     const out = [];
     const sfide = n === 1 ? '1 sfida esaminata' : n + ' sfide esaminate';
     if (sum.single) {
       const levels = Object.keys(sum.single.levels);
-      out.push('ha lavorato su «' + sum.single.title + '»');
+      out.push(verbo(pair, 'ha lavorato', 'hanno lavorato') + ' su «' + sum.single.title + '»');
       out.push('con ' + sfide + (levels.length === 1 ? ', livello ' + levels[0]
         : ' (' + levels.map(k => 'livello ' + k + ': ' + sum.single.levels[k]).join(', ') + ')'));
     } else {
-      out.push('ha svolto un allenamento sui circuiti con ' + sum.apps.length + ' attività diverse');
+      out.push(verbo(pair, 'ha svolto', 'hanno svolto') + ' un allenamento sui circuiti con ' + sum.apps.length + ' attività diverse');
       sum.apps.slice(0, 3).forEach(a => out.push('«' + a.title + '»: ' + a.tried + (a.tried === 1 ? ' sfida' : ' sfide')));
     }
     if (sum.activeMs >= 5 * 60000) out.push('per ' + S().approxText(sum.activeMs));
@@ -318,7 +368,7 @@ LogicaLab.sessionUI = (function () {
     const title = sum && sum.title ? sum.title.trim() : '';
     if (title) centered(ctx, '«' + title + '»', 735, 38, '400', '#64748b', 1200);
     const dy = title ? 30 : 0;
-    bodyLines(sum).forEach((line, i) => centered(ctx, line, 780 + dy + i * 62, 46, '400', '#0f172a', 1350));
+    bodyLines(sum, data.pair).forEach((line, i) => centered(ctx, line, 780 + dy + i * 62, 46, '400', '#0f172a', 1350));
     centered(ctx, '★  ★  ★', 1085, 50, '400', '#b45309', 600);
     centered(ctx, sum ? 'Sessione del ' + dateText(sum.startedAt) : dateText(Date.now()), 1140, 36, '400', '#64748b', 900);
   }
@@ -334,18 +384,21 @@ LogicaLab.sessionUI = (function () {
     const cur = S().summary();
     const id = opts.id || (cur ? cur.id : null);
     const sum = () => (id ? S().summary(id) : S().summary());
-    const info = { name: id ? (sum() || {}).name || '' : S().getName(), summary: sum() };
+    const quem = () => (id ? S().summary(id) : S().getWho()) || {};
+    const info = { name: quem().name || '', pair: !!(quem().pair || quem().plural), summary: sum() };
 
     const wrap = el('div', 'space-y-4');
-    const input = el('input', INPUT);
-    input.type = 'text'; input.id = 'cert-name'; input.maxLength = 40; input.value = info.name || '';
+    const who = whoBlock({ idp: 'cert', legend: 'Nome da scrivere sul resoconto', value: id ? (S().summary(id) || {}).who : S().getWho(), onChange: w => {
+      S().setWho(w, id || undefined);
+      redraw();
+    } });
     const canvas = el('canvas', 'w-full h-auto rounded-xl border border-slate-200');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Anteprima del resoconto');
     const row = el('div', 'flex flex-wrap gap-2');
     const bPng = btn('Scarica PNG', BTN_MAIN, () => { canvas.toBlob(b => download(b, 'resoconto-suite-circuiti.png'), 'image/png'); scaricato(); });
     row.appendChild(bPng);
-    wrap.append(field('Nome da scrivere sul resoconto', input), canvas, row);
+    wrap.append(who.el, canvas, row);
 
     let dlg;
     let refreshEnd = function () {};
@@ -369,8 +422,7 @@ LogicaLab.sessionUI = (function () {
     } else if (s0 && s0.status === 'conclusa') {
       wrap.appendChild(el('p', 'text-[11px] text-slate-500', 'Sessione conclusa: il resoconto resta disponibile fino alle ' + S().clockText(s0.expiresAt) + '.'));
     }
-    function redraw() { info.name = input.value; info.summary = sum(); drawResoconto(canvas, info); }
-    input.addEventListener('input', () => { if (id) S().rename(id, input.value); else S().setName(input.value); rememberName(input.value); redraw(); });
+    function redraw() { const q = quem(); info.name = q.name || ''; info.pair = !!(q.pair || q.plural); info.summary = sum(); drawResoconto(canvas, info); }
     function scaricato() { if (id) S().markCertDownloaded(id); refreshEnd(); }
     dlg = modal('Il tuo resoconto', wrap, true);
     refreshEnd();
@@ -397,7 +449,7 @@ LogicaLab.sessionUI = (function () {
     centered(ctx, name, 640, 110, '700', C.nome, 1300);
     ctx.strokeStyle = C.riga; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(400, 680); ctx.lineTo(W - 400, 680); ctx.stroke();
-    centered(ctx, 'ha raggiunto il Traguardo ' + (t.fasciaNome || ''), 780, 50, '400', '#0f172a', 1350);
+    centered(ctx, verbo(data.pair, 'ha raggiunto', 'hanno raggiunto') + ' il Traguardo ' + (t.fasciaNome || ''), 780, 50, '400', '#0f172a', 1350);
     centered(ctx, 'in «' + (t.appTitle || '') + '»', 850, 50, '400', '#0f172a', 1350);
     centered(ctx, 'risolvendo con sicurezza la maggior parte delle ultime sfide', 940, 38, '400', '#64748b', 1350);
     centered(ctx, dateText(t.at || Date.now()), 1140, 36, '400', '#64748b', 900);
@@ -408,18 +460,20 @@ LogicaLab.sessionUI = (function () {
     const t = S().traguardi(sid).filter(x => x.app === opts.app && x.fascia === opts.fascia)[0];
     if (!t) return;
     const sum = sid ? S().summary(sid) : null;
-    const info = { name: sum ? sum.name : S().getName(), traguardo: t };
+    const quem = () => (sid ? S().summary(sid) : S().getWho()) || {};
+    const info = { name: quem().name || '', pair: !!(quem().pair || quem().plural), traguardo: t };
     const wrap = el('div', 'space-y-4');
-    const input = el('input', INPUT);
-    input.type = 'text'; input.id = 'trag-name'; input.maxLength = 40; input.value = info.name || '';
+    const who = whoBlock({ idp: 'trag', legend: 'Nome da scrivere sul Traguardo', value: sum ? sum.who : S().getWho(), onChange: w => {
+      S().setWho(w, sid || undefined);
+      redraw();
+    } });
     const canvas = el('canvas', 'w-full h-auto rounded-xl border border-slate-200');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Anteprima del Traguardo');
     const base = 'traguardo-' + t.fascia + '-' + t.app;
-    wrap.append(field('Nome da scrivere sul Traguardo', input), canvas,
+    wrap.append(who.el, canvas,
       btn('Scarica PNG', BTN_MAIN, () => canvas.toBlob(b => download(b, base + '.png'), 'image/png')));
-    function redraw() { info.name = input.value; drawTraguardo(canvas, info); }
-    input.addEventListener('input', () => { if (sid) S().rename(sid, input.value); else S().setName(input.value); rememberName(input.value); redraw(); });
+    function redraw() { const q = quem(); info.name = q.name || ''; info.pair = !!(q.pair || q.plural); drawTraguardo(canvas, info); }
     modal('Il tuo Traguardo', wrap, true);
     redraw();
   }
@@ -439,5 +493,5 @@ LogicaLab.sessionUI = (function () {
     dlg = modal('Livello completato', wrap);
   }
 
-  return { startDialog, mountPanel, initBanner, openResoconto, openTraguardo, levelEnd, renderLine: riga };
+  return { startDialog, mountPanel, initBanner, openResoconto, openTraguardo, levelEnd, renderLine: riga, whoBlock };
 })();
