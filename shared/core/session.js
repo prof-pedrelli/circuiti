@@ -1,14 +1,20 @@
 /* FILE COPIATO DA LOGICA LAB (shared/js/session.js): non modificarlo qui.
    Per cambiarlo, modifica l'originale in Logica Lab e poi esegui «node tools/sync-core.js». */
 /* Logica Lab – sessioni di allenamento (condivise da tutte le app).
+   - Parole: la suite può dare un nome diverso all'unità contata con LogicaLab.lessico (vedi goalStatus); senza, «schema/schemi».
    - Una sessione parte da sola quando si conclude il primo schema (o si scrive il nome), oppure con start().
    - Attraversa più app: ogni schema concluso viene aggiunto con LogicaLab.session.record().
    - Conta il "tempo di esercizio" solo quando la pagina è visibile e si sta usando.
    - Possono esistere più sessioni insieme (elenco in localStorage). Ogni scheda del browser lavora su UNA
      sessione, ricordata in sessionStorage; se la scheda non ne ha una usa l'ultima sessione attiva.
-   - Stati: «attiva»; «in pausa» dopo 40 minuti senza attività (resta salvata); «conclusa» con conclude().
+   - Stati: «attiva»; «in pausa» dopo 40 minuti senza attività oppure con pause() (resta salvata; si riprende con switchTo(), che registra ogni pausa
+     in `pauses`); «conclusa» con conclude(). Iniziare o riprendere un'altra sessione mette in pausa quella attiva.
      Ogni sessione si cancella da sola 4 ore dopo l'ultima attività: pensato per computer condivisi.
    - «Attestato scaricato»: segno per sapere se chi conclude ha già scaricato l'attestato.
+   - Ogni sessione ha sempre un titolo: quello scelto dallo studente, altrimenti «Allenamento N di oggi GG/MM» (titleAuto: true).
+   - Tempi: startedAt (quando si comincia), lastActive (ultima attività), activeMs (tempo di esercizio) e concludedAt
+     (solo se lo studente conclude: una sessione lasciata aperta non ha una fine, la sua stima è lastActive).
+   - intent: l'intenzione dell'allenamento («Oggi voglio…»), { id, free }: l'id è una frase proposta dalla scheda, free il testo libero.
    Tutto resta sul dispositivo, in localStorage. Nessun account, nessun server. */
 window.LogicaLab = window.LogicaLab || {};
 
@@ -16,6 +22,7 @@ LogicaLab.session = (function () {
   const KEY = 'logicalab.sessions.v2';        // { sessions: [...], last: id }
   const OLD_KEY = 'logicalab.session.v1';     // formato precedente: una sola sessione (si converte da sola)
   const TAB_KEY = 'logicalab.session.tab';    // sessionStorage: la sessione di questa scheda
+  const COUNT_KEY = 'logicalab.sessions.count.v1';   // { 'AAAA-MM-GG': quanti allenamenti iniziati quel giorno }
   const PAUSE_MS = 40 * 60 * 1000;            // inattività dopo cui la sessione va «in pausa»
   const KEEP_MS = 4 * 60 * 60 * 1000;         // inattività dopo cui la sessione si cancella
   const ACTIVE_WINDOW_MS = 2 * 60 * 1000;     // dopo questo silenzio non si conta più come "esercizio"
@@ -33,13 +40,56 @@ LogicaLab.session = (function () {
   ];
   function coloreValido(id) { return COLORI.some(c => c.id === id) ? id : COLORI[0].id; }
 
+  /* ---------- Titolo automatico ----------
+     «Allenamento N di oggi GG/MM»: N conta gli allenamenti iniziati quel giorno su questo dispositivo.
+     Il contatore sta a parte (solo giorno e numero, nessun dato personale), così non riparte da 1 quando le sessioni
+     si cancellano da sole; si tiene conto anche delle sessioni già presenti (db). Senza anno: il resoconto ha la data intera. */
+  function due(n) { return (n < 10 ? '0' : '') + n; }
+  function giorno(ts) { const d = new Date(ts); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
+  function readCount() {
+    let c = null;
+    try { c = parse(localStorage.getItem(COUNT_KEY)); } catch (e) { /* ignora */ }
+    return c && typeof c === 'object' && !Array.isArray(c) ? c : {};
+  }
+  function giaIniziati(c, g, db) {
+    return Math.max(c[g] || 0, db ? db.sessions.filter(x => giorno(x.startedAt) === g).length : 0);
+  }
+  function titoloDi(n, ts) {
+    const d = new Date(ts);
+    return 'Allenamento ' + n + (giorno(ts) === giorno(Date.now()) ? ' di oggi ' : ' del ') + due(d.getDate()) + '/' + due(d.getMonth() + 1);
+  }
+  /* Il titolo che avrebbe la prossima sessione (non consuma il numero): la scheda lo mostra già scritto. */
+  function peekTitle(ts) {
+    ts = ts || Date.now();
+    return titoloDi(giaIniziati(readCount(), giorno(ts), readDb()) + 1, ts);
+  }
+  function takeTitle(ts, db) {
+    ts = ts || Date.now();
+    const c = readCount(), g = giorno(ts);
+    c[g] = giaIniziati(c, g, db) + 1;
+    const limite = giorno(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    Object.keys(c).forEach(k => { if (k < limite) delete c[k]; });          // si tengono solo gli ultimi giorni
+    try { localStorage.setItem(COUNT_KEY, JSON.stringify(c)); } catch (e) { /* ignora */ }
+    return titoloDi(c[g], ts);
+  }
+  function senzaTitolo(x) { return !x.title || !String(x.title).trim(); }
+
+  /* L'intenzione: { id, free } o null. L'id è quello di una frase proposta dalla scheda (session-text.js) oppure 'mia'
+     (testo libero, in free). */
+  function normIntent(i) {
+    if (!i || typeof i !== 'object') return null;
+    const id = String(i.id || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 16);
+    if (!id) return null;
+    return { id: id, free: id === 'mia' ? String(i.free || '').trim().slice(0, 80) : '' };
+  }
+
   function newSession(fields) {
     const now = Date.now();
     return Object.assign({
       id: now + '-' + Math.random().toString(36).slice(2, 6),
-      name: '', title: '', goal: { type: 'libera' }, color: COLORI[0].id,
+      name: '', title: '', titleAuto: false, intent: null, goal: { type: 'libera' }, color: COLORI[0].id,
       startedAt: now, lastActive: now, activeMs: 0, entries: [],
-      concludedAt: null, certDownloaded: false, goalSeen: false
+      concludedAt: null, pausedAt: null, pauses: [], certDownloaded: false, goalSeen: false
     }, fields);
   }
 
@@ -85,6 +135,9 @@ LogicaLab.session = (function () {
     const now = Date.now();
     const kept = db.sessions.filter(x => now - x.lastActive <= KEEP_MS);
     if (kept.length !== db.sessions.length) { db.sessions = kept; changed = true; }
+    kept.forEach(function (x) {
+      if (senzaTitolo(x)) { x.title = takeTitle(x.startedAt); x.titleAuto = true; changed = true; }   // sessioni nate prima del titolo automatico
+    });
     if (db.last && !kept.some(x => x.id === db.last)) { db.last = null; changed = true; }
     if (changed) writeDb(db);
     return db;
@@ -103,6 +156,7 @@ LogicaLab.session = (function () {
 
   function status(s) {
     if (s.concludedAt) return 'conclusa';
+    if (s.pausedAt) return 'in pausa';                      // messa in pausa da chi si allena
     return Date.now() - s.lastActive > PAUSE_MS ? 'in pausa' : 'attiva';
   }
   function find(db, id) { return id ? db.sessions.find(x => x.id === id) || null : null; }
@@ -129,6 +183,7 @@ LogicaLab.session = (function () {
   function create(fields) {
     const db = readDb();
     const s = newSession(fields);
+    if (senzaTitolo(s)) { s.title = takeTitle(s.startedAt, db); s.titleAuto = true; }
     db.sessions.push(s);
     db.last = s.id;
     writeDb(db);
@@ -221,12 +276,14 @@ LogicaLab.session = (function () {
 
   /* ---------- Gestione delle sessioni (per i riquadri e i menu) ---------- */
 
-  /* Inizia una sessione nuova in questa scheda. f = { name, title, color, goal: { type: 'libera'|'schemi'|'minuti', n } } */
+  /* Inizia una sessione nuova in questa scheda. f = { who | name, title, color, intent, goal: { type: 'libera'|'schemi'|'minuti', n } }.
+     Senza titolo se ne dà uno automatico. startedAt è il momento in cui si comincia. */
   function start(f) {
     f = f || {};
+    pausaDiQuestaScheda();                         // in questa scheda una sola sessione alla volta: la precedente va in pausa e si può riprendere
     const w = f.who ? normWho(f.who) : (f.name ? normWho({ pair: false, names: [f.name, ''] }) : normWho(mem));
     const s = create(Object.assign(whoFields(w), {
-      title: f.title || '', color: coloreValido(f.color),
+      title: String(f.title || '').trim(), color: coloreValido(f.color), intent: normIntent(f.intent),
       goal: f.goal && f.goal.type ? { type: f.goal.type, n: f.goal.n } : { type: 'libera' },
       activeMs: 0
     }));
@@ -235,12 +292,40 @@ LogicaLab.session = (function () {
     return s.id;
   }
 
-  /* Passa a un'altra sessione di questa scheda; se era in pausa riprende da ora. false se non esiste o è conclusa. */
+  /* La sessione attiva che questa scheda ha scelto (non quella di un'altra scheda) va in pausa; `tranne` = una sessione da lasciare com'è. */
+  function pausaDiQuestaScheda(tranne) {
+    const tid = tabId();
+    const s = tid && find(readDb(), tid);
+    if (s && s.id !== tranne && status(s) === 'attiva') pause(s.id);
+  }
+
+  /* Mette in pausa una sessione (default: quella di questa scheda). Esce dalla scheda e si riprende con switchTo().
+     Il limite di 4 ore dall'ultima attività resta: la pausa non lo allunga (computer condivisi). false se non c'è, è conclusa o è già in pausa voluta. */
+  function pause(id) {
+    id = id || (current() || {}).id;
+    let fatto = false;
+    const s = id && update(id, function (x) {
+      if (x.concludedAt || x.pausedAt) return;
+      x.pausedAt = Date.now(); x.lastActive = x.pausedAt; fatto = true;
+    });
+    if (!s || !fatto) return false;
+    if (tabId() === id) { setTab(null); clearMem(); }
+    notify();
+    return true;
+  }
+
+  /* Passa a un'altra sessione di questa scheda (la sessione attiva, se diversa, va in pausa); se era in pausa riprende da ora.
+     Ogni pausa viene registrata in `pauses` ({ from, to, auto }): auto = la sessione era ferma da più di 40 minuti, non messa in pausa.
+     false se non esiste o è conclusa. */
   function switchTo(id) {
+    pausaDiQuestaScheda(id);
     const db = readDb();
     const s = find(db, id);
     if (!s || s.concludedAt) return false;
-    s.lastActive = Date.now();
+    const now = Date.now();
+    if (s.pausedAt) { (s.pauses = s.pauses || []).push({ from: s.pausedAt, to: now, auto: false }); s.pausedAt = null; }
+    else if (now - s.lastActive > PAUSE_MS) { (s.pauses = s.pauses || []).push({ from: s.lastActive, to: now, auto: true }); }
+    s.lastActive = now;
     db.last = s.id;
     writeDb(db);
     setTab(s.id);
@@ -281,7 +366,7 @@ LogicaLab.session = (function () {
     notify();
   }
 
-  /* Cambia nome (o chi si allena: who = { pair, names }), titolo, colore e/o obiettivo di una sessione. f = { name?, who?, title?, color?, goal? }. Cambiare l'obiettivo lo rimette «da raggiungere». */
+  /* Cambia nome (o chi si allena: who = { pair, names }), titolo, intenzione, colore e/o obiettivo di una sessione. f = { name?, who?, title?, intent?, color?, goal? }. Cambiare l'obiettivo lo rimette «da raggiungere». */
   /* Se la sessione ha un obiettivo e lo ha raggiunto, lo ricorda per sempre (serve per Maestro). */
   function segnaPortata(x) {
     if (x.goal && x.goal.type !== 'libera' && goalStatus(summarize(x)).reached) x.guidedDone = true;
@@ -291,7 +376,11 @@ LogicaLab.session = (function () {
     const s = update(id, function (x) {
       if (f.who) applyWho(x, normWho(f.who));
       else if (typeof f.name === 'string') applyWho(x, { pair: false, names: [f.name, whoOf(x).names[1]] });
-      if (typeof f.title === 'string') x.title = f.title;
+      if (typeof f.title === 'string') {
+        const t = f.title.trim();
+        if (t && t !== x.title) { x.title = t; x.titleAuto = false; }    // il titolo non resta mai vuoto: se lo si svuota, resta quello di prima
+      }
+      if (f.intent !== undefined) x.intent = normIntent(f.intent);
       if (typeof f.color === 'string') x.color = coloreValido(f.color);
       if (f.goal && f.goal.type) {
         segnaPortata(x);                       // cambiare obiettivo (anche passando a libera) non cancella una sessione già portata a termine
@@ -316,8 +405,10 @@ LogicaLab.session = (function () {
     const g = (sum && sum.goal) || { type: 'libera' };
     if (g.type === 'schemi' && g.n > 0) {
       const cur = sum.total;
+      /* Il nome dell'unità lo può cambiare la suite con LogicaLab.lessico.conta(n) → «5 sfide»; senza, «5 schemi». */
+      const conta = LogicaLab.lessico && LogicaLab.lessico.conta ? LogicaLab.lessico.conta : (n => n + (n === 1 ? ' schema' : ' schemi'));
       return { type: g.type, n: g.n, current: cur, reached: cur >= g.n,
-               text: Math.min(cur, g.n) + ' di ' + g.n + (g.n === 1 ? ' schema' : ' schemi') };
+               text: Math.min(cur, g.n) + ' di ' + conta(g.n) };
     }
     if (g.type === 'minuti' && g.n > 0) {
       const cur = Math.floor(sum.activeMs / 60000);
@@ -338,9 +429,9 @@ LogicaLab.session = (function () {
     });
     const apps = Object.keys(byApp).map(k => byApp[k]);
     return {
-      id: s.id, name: s.name, pair: isPair(whoOf(s)), who: whoOf(s), title: s.title, goal: s.goal, color: coloreValido(s.color),
+      id: s.id, name: s.name, pair: isPair(whoOf(s)), who: whoOf(s), title: s.title, titleAuto: !!s.titleAuto, intent: normIntent(s.intent), goal: s.goal, color: coloreValido(s.color),
       status: status(s), startedAt: s.startedAt, lastActive: s.lastActive,
-      concludedAt: s.concludedAt, expiresAt: s.lastActive + KEEP_MS, certDownloaded: !!s.certDownloaded, goalSeen: !!s.goalSeen,
+      concludedAt: s.concludedAt, pausedAt: s.pausedAt || null, pauses: (s.pauses || []).slice(), expiresAt: s.lastActive + KEEP_MS, certDownloaded: !!s.certDownloaded, goalSeen: !!s.goalSeen,
       activeMs: s.activeMs,
       total: s.entries.length, solved: s.entries.filter(e => e.solved).length,
       apps: apps, single: apps.length === 1 ? apps[0] : null,
@@ -493,6 +584,6 @@ LogicaLab.session = (function () {
   }
 
   return { colori: COLORI, maestroMancano, traguardi, levelInfo, levelCheck, tone, current, record, getName, setName, getWho, setWho, end, summary, approxText, clockText, mountPanel,
-           start, switchTo, conclude, remove, markCertDownloaded, list,
-           setDetails, rename, markGoalSeen, goalStatus };
+           start, pause, switchTo, conclude, remove, markCertDownloaded, list,
+           setDetails, rename, markGoalSeen, goalStatus, peekTitle };
 })();
