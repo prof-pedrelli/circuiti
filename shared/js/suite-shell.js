@@ -200,6 +200,9 @@ function buildPage() {
         <button id="btn-audio" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Attiva o disattiva i suoni">
           <span id="audio-icon">🔊</span><span id="audio-label" class="hidden md:inline">Audio ON</span>
         </button>
+        <button id="btn-theme" type="button" aria-haspopup="dialog" title="Personalizza" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <span>🎨</span><span class="hidden md:inline">Personalizza</span>
+        </button>
         <button id="btn-settings" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
           <span>⚙️</span><span>Impostazioni</span>
         </button>
@@ -859,6 +862,7 @@ function bindSuiteEvents() {
     applySettingsToDOM();
     if (suiteSettings.soundEnabled) playTone('click');
   });
+  $('btn-theme').addEventListener('click', () => window.Temi.open());
   $('btn-settings').addEventListener('click', () => {
     applySettingsToDOM();
     $('modal-settings').classList.remove('hidden');

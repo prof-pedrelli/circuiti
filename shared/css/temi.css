@@ -1,0 +1,52 @@
+/* Collega i temi della suite (temi-suite.css, copiato da Logica Lab) a Circuiti. Va caricato dopo gli altri fogli.
+   Con «Alto contrasto» acceso valgono i suoi colori, non quelli del tema. I colori con un significato
+   (ok, svista, fili, LED, componenti) non stanno qui. */
+:root[data-tema]:not(.suite-high-contrast) {
+  --bg: var(--tema-sfondo);  --surface: var(--tema-riquadri);  --text: var(--tema-testo);  --muted: var(--tema-testo-tenue);
+  --primary: var(--tema-pulsanti);  --primary-dark: var(--tema-pulsanti-forte);
+}
+:root[data-tema="scuro"]:not(.suite-high-contrast) { color-scheme: dark; }
+html[data-tema]:not(.suite-high-contrast) body { background: var(--tema-sfondo); color: var(--tema-testo); }
+
+/* Pagine con components.css: home, modello e app in arrivo */
+html[data-tema]:not(.suite-high-contrast) .app-header,
+html[data-tema]:not(.suite-high-contrast) .app-header a,
+html[data-tema]:not(.suite-high-contrast) .btn:not(.secondary),
+html[data-tema]:not(.suite-high-contrast) .level-dot.done { color: var(--tema-su-pulsanti); }
+html[data-tema]:not(.suite-high-contrast) .btn.secondary,
+html[data-tema]:not(.suite-high-contrast) .badge.soon { background: var(--tema-riquadri-2); color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .badge:not(.soon) { background: var(--tema-pulsanti-tenue); color: var(--tema-pulsanti-forte); }
+html[data-tema]:not(.suite-high-contrast) .level-dot:not(.done) { background: var(--tema-riquadri); color: var(--tema-testo); }
+.app-header .tema-btn { font: inherit; font-weight: 600; cursor: pointer; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 10px; padding: 8px 12px; }
+
+/* Finestra «Personalizza» (temi.js) */
+.tema-finestra { width: min(46rem, calc(100vw - 24px)); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--tema-bordo); border-radius: 14px; background: var(--tema-riquadri); color: var(--tema-testo); line-height: 1.4; }
+.tema-finestra::backdrop { background: rgba(15, 23, 42, .5); }
+.tema-finestra button, .tema-finestra input { font: inherit; cursor: pointer; }
+.tema-testa { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tema-testa h2 { margin: 0; font-size: 1.2rem; }
+.tema-x { background: transparent; color: inherit; border: 1px solid var(--tema-bordo); border-radius: 8px; width: 2.2rem; height: 2.2rem; }
+.tema-schede { display: flex; gap: 4px; border-bottom: 1px solid var(--tema-linea); margin: 12px 0; }
+.tema-scheda { background: transparent; border: 0; border-bottom: 3px solid transparent; color: inherit; padding: 8px 12px; font-weight: 700; }
+.tema-scheda[aria-selected="true"] { border-bottom-color: var(--tema-accento); }
+.tema-nota { color: var(--tema-testo-tenue); font-size: .9rem; margin: 0 0 12px; }
+.tema-aspetto { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.tema-scelte { border: 0; margin: 0; padding: 0; flex: 1 1 18rem; }
+.tema-scelta { display: block; border: 2px solid var(--tema-linea); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; font-weight: 700; }
+.tema-scelta:has(input:checked) { border-color: var(--tema-pulsanti); }
+.tema-scelta input { margin: 0 8px 0 0; }
+.tema-tessere { display: flex; gap: 6px; margin-top: 8px; }
+.tema-tessera { width: 2.5rem; aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--tema-bordo); }
+.tema-esempio { flex: 1 1 15rem; max-width: 22rem; background: var(--tema-sfondo); color: var(--tema-testo); border: 1px solid var(--tema-bordo); border-radius: 14px; padding: 12px; }
+.tema-esempio strong { display: block; margin-bottom: 8px; }
+.tema-logo { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: 6px; border-radius: 6px; background: var(--tema-accento); color: var(--tema-su-accento); }
+.tema-riquadro { background: var(--tema-riquadri); border: 1px solid var(--tema-linea); border-radius: 10px; padding: 12px; }
+.tema-fori { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 9rem; margin: 0 auto 12px; }
+.tema-fori span { aspect-ratio: 1; border-radius: 3px; border: 2px solid var(--tema-bordo); }
+.tema-bottone { display: block; text-align: center; font-weight: 700; border-radius: 10px; padding: 6px; background: var(--tema-pulsanti); color: var(--tema-su-pulsanti); }
+.tema-avanzamento { display: flex; gap: 5px; margin-top: 10px; }
+.tema-avanzamento span { width: 1.6rem; aspect-ratio: 1; display: grid; place-items: center; border-radius: 5px; border: 2px dashed var(--tema-bordo); font-size: .8rem; }
+.tema-avanzamento span.fatta { border: 2px solid var(--tema-pulsanti); background: var(--tema-pulsanti); color: var(--tema-su-pulsanti); }
+.tema-avanzamento span.ora { border: 3px solid var(--tema-accento); }
+.tema-piede { display: flex; justify-content: flex-end; margin-top: 16px; }
+.tema-chiudi { background: var(--tema-pulsanti); color: var(--tema-su-pulsanti); border: 0; border-radius: 10px; padding: 8px 18px; font-weight: 700; }

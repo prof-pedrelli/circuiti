@@ -10,6 +10,8 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 - `.nojekyll` – file vuoto: GitHub Pages pubblica la cartella così com'è, senza Jekyll (serve per `apps/_template`)
 - `apps.json` – elenco delle app (id, titolo, descrizione, stato `existing`/`todo`)
 - `shared/css` – colori e componenti comuni (`tokens.css`, `components.css`)
+- `shared/css/temi-suite.css` – i colori dei temi, **copiato da Logica Lab** (non si modifica qui); `temi.css` li collega a Circuiti
+- `shared/js/temi.js` – tema e finestra «Personalizza» (test: `node shared/js/temi.test.js`)
 - `shared/js` – moduli comuni: `settings.js` (impostazioni di suite, compatibili con le app esistenti), `progress.js` (progressi), `feedback.js` (messaggi gentili), `ui.js` (header, barra dei gradi di difficoltà, caricamento JSON)
 - `apps/_template` – modello da copiare per una nuova app
 - `apps/NN-nome` – una cartella per app (`index.html`, `style.css`, `app.js`, `levels.json`)
@@ -40,6 +42,10 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 - Gradi di difficoltà crescenti, sempre aperti (si sceglie dove andare) e sempre rigiocabili. **Vocabolario comune con Logica Lab (nucleo 1.35.0):** la scala è Passeggiata, Sfida, Impresa, Leggenda (id interni `base`, `intermedio`, `avanzato`, `maestro`: non si rinominano, e i numeri `'1'…'4'` dei livelli restano quelli che il guscio passa a `record()`); nei testi visibili non si scrive «livello» ma «grado di difficoltà» (la parola «Livello» è riservata a un futuro Livello vero, di competenze); l'unità è la **prova** (non «sfida»: Sfida è un grado). Sessioni salvate con i nomi vecchi continuano a funzionare (`fasciaDiLivello` conosce sia i numeri sia i nomi).
 - Suggerimento sempre disponibile.
 - Stesso aspetto (token CSS) e stessi moduli JS in tutte le app, così sembrano un unico set.
+
+## Temi («Personalizza»)
+
+Pulsante «🎨 Personalizza» nella home e nella barra delle app: scheda «Aspetto» con i temi Chiaro (predefinito), Scuro e Caldo, applicati al clic. La scelta vale per Circuiti (chiave `circuit_suite_theme_v1`) e torna Chiaro dopo 4 ore senza usare le app. «Alto contrasto» prevale sul tema. I colori con un significato non cambiano. **Stato (tappa 1 di 3):** home e pagine «in arrivo» seguono il tema per intero; nelle app 01 e 02 cambia solo lo sfondo, barra, riquadri e finestre sono ancora chiari.
 
 ## Aggiungere un'app
 
