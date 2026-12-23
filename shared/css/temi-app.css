@@ -1,0 +1,105 @@
+/* Tema per le app con il guscio (01 e 02), che usano le classi Tailwind: qui le classi neutre e indaco
+   prendono i colori del tema. I colori con un significato restano (risposte, punti, fili, componenti); in Scuro
+   cambiano solo i riquadri colorati chiari, che diventano scuri con la stessa tinta.
+   Solo a schermo: stampa invariata. Se si usa una classe di colore nuova, va aggiunta qui. */
+@media screen {
+html[data-tema]:not(.suite-high-contrast) .accent-indigo-600 { accent-color: var(--tema-pulsanti); }
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-100,
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-50,
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-50\/40,
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-50\/50,
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-50\/70,
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-50\/90 { background-color: var(--tema-pulsanti-tenue); }
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-600 { background-color: var(--tema-pulsanti); }
+html[data-tema]:not(.suite-high-contrast) .bg-slate-100,
+html[data-tema]:not(.suite-high-contrast) .bg-slate-50,
+html[data-tema]:not(.suite-high-contrast) .bg-slate-50\/50,
+html[data-tema]:not(.suite-high-contrast) .bg-slate-50\/70,
+html[data-tema]:not(.suite-high-contrast) .hover\:bg-indigo-100:hover { background-color: var(--tema-riquadri-2); }
+html[data-tema]:not(.suite-high-contrast) .bg-white { background-color: var(--tema-riquadri); }
+html[data-tema]:not(.suite-high-contrast) .border-indigo-200,
+html[data-tema]:not(.suite-high-contrast) .border-indigo-200\/70,
+html[data-tema]:not(.suite-high-contrast) .border-indigo-300 { border-color: var(--tema-pulsanti-linea); }
+html[data-tema]:not(.suite-high-contrast) .border-slate-100,
+html[data-tema]:not(.suite-high-contrast) .border-slate-200,
+html[data-tema]:not(.suite-high-contrast) .border-slate-200\/80 { border-color: var(--tema-linea); }
+html[data-tema]:not(.suite-high-contrast) .border-slate-300,
+html[data-tema]:not(.suite-high-contrast) .border-slate-400 { border-color: var(--tema-bordo); }
+html[data-tema]:not(.suite-high-contrast) .disabled\:bg-slate-200:disabled,
+html[data-tema]:not(.suite-high-contrast) .hover\:bg-slate-100:hover,
+html[data-tema]:not(.suite-high-contrast) .hover\:bg-slate-200:hover,
+html[data-tema]:not(.suite-high-contrast) .hover\:bg-slate-50:hover { background-color: var(--tema-linea); }
+html[data-tema]:not(.suite-high-contrast) .disabled\:text-slate-400:disabled,
+html[data-tema]:not(.suite-high-contrast) .text-slate-400,
+html[data-tema]:not(.suite-high-contrast) .text-slate-500,
+html[data-tema]:not(.suite-high-contrast) .text-slate-600 { color: var(--tema-testo-tenue); }
+html[data-tema]:not(.suite-high-contrast) .focus\:ring-indigo-500:focus,
+html[data-tema]:not(.suite-high-contrast) .ring-indigo-500 { --tw-ring-color: var(--tema-pulsanti); }
+html[data-tema]:not(.suite-high-contrast) .hover\:bg-indigo-700:hover { background-color: var(--tema-pulsanti-forte); }
+html[data-tema]:not(.suite-high-contrast) .hover\:border-slate-500:hover { border-color: var(--tema-testo-tenue); }
+html[data-tema]:not(.suite-high-contrast) .hover\:text-indigo-600:hover,
+html[data-tema]:not(.suite-high-contrast) .text-indigo-600,
+html[data-tema]:not(.suite-high-contrast) .text-indigo-700,
+html[data-tema]:not(.suite-high-contrast) .text-indigo-800,
+html[data-tema]:not(.suite-high-contrast) .text-indigo-900,
+html[data-tema]:not(.suite-high-contrast) .text-indigo-950 { color: var(--tema-pulsanti-forte); }
+html[data-tema]:not(.suite-high-contrast) .hover\:text-slate-800:hover,
+html[data-tema]:not(.suite-high-contrast) .text-slate-700,
+html[data-tema]:not(.suite-high-contrast) .text-slate-800,
+html[data-tema]:not(.suite-high-contrast) .text-slate-900 { color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .ring-slate-900 { --tw-ring-color: var(--tema-testo); }
+
+/* testo sopra i pulsanti del tema */
+html[data-tema]:not(.suite-high-contrast) .bg-indigo-600, html[data-tema]:not(.suite-high-contrast) .bg-indigo-600 .text-white { color: var(--tema-su-pulsanti); }
+/* logo: accento */
+html[data-tema]:not(.suite-high-contrast) header a.bg-indigo-600 { background-color: var(--tema-accento); color: var(--tema-su-accento); }
+html[data-tema]:not(.suite-high-contrast) button:focus-visible, html[data-tema]:not(.suite-high-contrast) a:focus-visible, html[data-tema]:not(.suite-high-contrast) select:focus-visible, html[data-tema]:not(.suite-high-contrast) input:focus-visible { outline-color: var(--tema-pulsanti); }
+
+/* scheda della sessione e avvisi (suite.css) */
+html[data-tema]:not(.suite-high-contrast) .ll-banner, html[data-tema]:not(.suite-high-contrast) .ll-action-note { background: var(--tema-pulsanti-tenue); border-color: var(--tema-pulsanti-linea); color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .ll-banner__text { color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .ll-tile__n, html[data-tema]:not(.suite-high-contrast) .ll-tiles__more, html[data-tema]:not(.suite-high-contrast) .ll-tiles__caption { color: var(--tema-testo-tenue); }
+html[data-tema]:not(.suite-high-contrast) .ll-tile--corso .ll-tile__n { color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .ll-tile--risolto .ll-tile__btn { background: var(--tema-pulsanti); border-color: var(--tema-pulsanti); color: var(--tema-su-pulsanti); }
+html[data-tema]:not(.suite-high-contrast) .ll-tile--aiutato .ll-tile__btn, html[data-tema]:not(.suite-high-contrast) .ll-tile--esaminato .ll-tile__btn { background: var(--tema-pulsanti-tenue); border-color: var(--tema-pulsanti); color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .ll-tile--corso .ll-tile__txt { background: var(--tema-riquadri); border-color: var(--tema-pulsanti); color: var(--tema-testo); }
+html[data-tema]:not(.suite-high-contrast) .ll-tile--fare .ll-tile__txt, html[data-tema]:not(.suite-high-contrast) .ll-tile--piu .ll-tile__txt { background: var(--tema-riquadri); border-color: var(--tema-bordo); color: var(--tema-testo-tenue); }
+html[data-tema]:not(.suite-high-contrast) button.ll-unavail { background: var(--tema-riquadri) !important; color: var(--tema-testo-tenue) !important; border-color: var(--tema-bordo) !important; }
+html[data-tema]:not(.suite-high-contrast) button.ll-unavail:hover { background: var(--tema-riquadri-2) !important; }
+html[data-tema]:not(.suite-high-contrast) button.ll-link-btn.ll-unavail { background: none !important; }
+html[data-tema]:not(.suite-high-contrast) button.ll-unavail .kbd-hint { background: transparent; }
+
+/* solo Scuro: riquadri colorati chiari */
+html[data-tema="scuro"]:not(.suite-high-contrast) .bg-amber-50\/70,
+html[data-tema="scuro"]:not(.suite-high-contrast) .bg-amber-50\/90 { background-color: #3a2e12; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .bg-emerald-50\/70,
+html[data-tema="scuro"]:not(.suite-high-contrast) .bg-emerald-50\/90 { background-color: #14321f; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .bg-violet-50,
+html[data-tema="scuro"]:not(.suite-high-contrast) .bg-violet-50\/70,
+html[data-tema="scuro"]:not(.suite-high-contrast) .hover\:bg-violet-100:hover { background-color: #2a2147; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .border-amber-200,
+html[data-tema="scuro"]:not(.suite-high-contrast) .border-amber-200\/80 { border-color: #6b5320; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .border-emerald-200,
+html[data-tema="scuro"]:not(.suite-high-contrast) .border-emerald-400 { border-color: #2c6b43; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .border-violet-200,
+html[data-tema="scuro"]:not(.suite-high-contrast) .border-violet-200\/80 { border-color: #54439a; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-amber-600,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-amber-700,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-amber-800,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-amber-900 { color: #f6c874; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-blue-700 { color: #93c5fd; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-emerald-700,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-emerald-800,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-emerald-900 { color: #8fe0a5; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-fuchsia-600 { color: #f0abfc; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-rose-600 { color: #fda4af; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-violet-600,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-violet-700,
+html[data-tema="scuro"]:not(.suite-high-contrast) .text-violet-800 { color: #c9bcfd; }
+html[data-tema="scuro"]:not(.suite-high-contrast) .maestro-in { border-color: #54439a !important; background: #2a2147 !important; }
+}
+
+/* Telefono: con il quarto pulsante, «Impostazioni» resta solo icona (il nome si legge ancora con i lettori di schermo). */
+@media screen and (max-width: 520px) {
+  #btn-settings > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

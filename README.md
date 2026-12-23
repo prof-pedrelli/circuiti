@@ -45,7 +45,7 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 
 ## Temi («Personalizza»)
 
-Pulsante «🎨 Personalizza» nella home e nella barra delle app: scheda «Aspetto» con i temi Chiaro (predefinito), Scuro e Caldo, applicati al clic. La scelta vale per Circuiti (chiave `circuit_suite_theme_v1`) e torna Chiaro dopo 4 ore senza usare le app. «Alto contrasto» prevale sul tema. I colori con un significato non cambiano. **Stato (tappa 1 di 3):** home e pagine «in arrivo» seguono il tema per intero; nelle app 01 e 02 cambia solo lo sfondo, barra, riquadri e finestre sono ancora chiari.
+Pulsante «🎨 Personalizza» nella home e nella barra delle app: scheda «Aspetto» con i temi Chiaro (predefinito), Scuro e Caldo, applicati al clic. La scelta vale per Circuiti (chiave `circuit_suite_theme_v1`) e torna Chiaro dopo 4 ore senza usare le app. «Alto contrasto» prevale sul tema. I colori con un significato non cambiano. Le app 01 e 02 usano classi Tailwind: `shared/css/temi-app.css` le collega al tema. **Se si usa una classe di colore nuova, va aggiunta lì.** La breadboard resta chiara in tutti i temi; il Resoconto e i Traguardi in PNG tengono i loro colori.
 
 ## Aggiungere un'app
 
