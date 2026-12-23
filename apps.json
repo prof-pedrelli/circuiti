@@ -2,7 +2,7 @@
   {
     "id": "01-breadboard-trainer",
     "title": "Breadboard Trainer",
-    "description": "Stesso nodo, tramite resistenza o isolati? 3 livelli da 20 domande.",
+    "description": "Stesso nodo, tramite resistenza o isolati? 3 gradi di difficoltà da 20 prove.",
     "status": "existing",
     "path": "apps/01-breadboard-trainer/index.html"
   },

@@ -32,7 +32,7 @@ LogicaLab.sessionUI = (function () {
     return x.title ? nome + ' · ' + x.title : nome;
   }
   function riga(s) {
-    if (s.total === 0) return 'Sessione iniziata: ancora nessuna sfida.';
+    if (s.total === 0) return 'Sessione iniziata: ancora nessuna prova.';
     return 'In questa sessione: ' + s.solved + (s.solved === 1 ? ' risolta' : ' risolte') + ' su ' + s.total +
       (s.total === 1 ? ' esaminata.' : ' esaminate.');
   }
@@ -165,10 +165,10 @@ LogicaLab.sessionUI = (function () {
       n.type = 'number'; n.min = 1; n.max = max; n.value = def; n.setAttribute('aria-label', label);
       return n;
     }
-    const nSchemi = numero(goal.type === 'schemi' ? goal.n : 10, 99, 'Numero di sfide');
+    const nSchemi = numero(goal.type === 'schemi' ? goal.n : 10, 99, 'Numero di prove');
     const nMinuti = numero(goal.type === 'minuti' ? goal.n : 20, 180, 'Numero di minuti');
     option('libera', ' Allenamento libero');
-    const rSchemi = option('schemi', ' Un numero di sfide:', nSchemi);
+    const rSchemi = option('schemi', ' Un numero di prove:', nSchemi);
     const rMinuti = option('minuti', ' Circa questi minuti:', nMinuti);
     set.appendChild(el('p', 'text-[11px] text-slate-500', 'È solo una guida, non un timer: puoi cambiarla quando vuoi.'));
 
@@ -232,7 +232,7 @@ LogicaLab.sessionUI = (function () {
       if (isOff()) { box.classList.add('hidden'); return; }
       const inPausa = S().list().filter(x => x.status === 'in pausa')[0];
       if (inPausa) {
-        show('Hai una sessione in pausa: ' + etichetta(inPausa) + ' (' + plural(inPausa.total, 'sfida', 'sfide') + '). Vuoi riprenderla?', [
+        show('Hai una sessione in pausa: ' + etichetta(inPausa) + ' (' + plural(inPausa.total, 'prova', 'prove') + '). Vuoi riprenderla?', [
           btn('Riprendila', BTN_MAIN, () => S().switchTo(inPausa.id)),
           btn('Nuova sessione', BTN, () => startDialog()),
           btn('Più tardi', BTN, laterOff)
@@ -291,7 +291,7 @@ LogicaLab.sessionUI = (function () {
       others.textContent = '';
       altre.forEach(function (x) {
         const li = el('li', 'text-xs text-slate-700 space-y-1');
-        li.appendChild(el('div', 'font-semibold', etichetta(x) + ' · ' + plural(x.total, 'sfida', 'sfide')));
+        li.appendChild(el('div', 'font-semibold', etichetta(x) + ' · ' + plural(x.total, 'prova', 'prove')));
         const r = el('div', 'flex flex-wrap items-center gap-2');
         r.appendChild(el('span', 'text-slate-500', x.status === 'conclusa' ? 'conclusa' : x.status === 'in pausa' ? 'in pausa' : 'attiva in un\'altra scheda'));
         if (x.status !== 'conclusa') r.appendChild(btn(x.status === 'in pausa' ? 'Riprendila' : 'Passa a questa', BTN_SOFT, () => S().switchTo(x.id)));
@@ -327,19 +327,28 @@ LogicaLab.sessionUI = (function () {
   /* ---------- Resoconto di allenamento: anteprima su canvas e PNG ---------- */
   const W = 1754, H = 1240;
   function dateText(ts) { return new Date(ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  /* Il nome del grado di difficoltà (Passeggiata, Sfida…): viene dalla scala comune (nucleo), se l'app e il livello sono noti */
+  function grado(appId, livello) {
+    try {
+      const L = LogicaLab.levels, app = (LogicaLab.apps || []).filter(a => a.id === appId)[0];
+      const f = L.fascia(L.fasciaDiLivello(app, livello));
+      if (f) return f.nome;
+    } catch (e) { /* ripiega sul testo semplice */ }
+    return String(livello);
+  }
   function bodyLines(sum, pair) {
     if (!sum || sum.total === 0) return [verbo(pair, 'ha iniziato il suo', 'hanno iniziato il loro') + ' allenamento sui circuiti'];
     const n = sum.total;
     const out = [];
-    const sfide = n === 1 ? '1 sfida esaminata' : n + ' sfide esaminate';
+    const sfide = n === 1 ? '1 prova esaminata' : n + ' prove esaminate';
     if (sum.single) {
       const levels = Object.keys(sum.single.levels);
       out.push(verbo(pair, 'ha lavorato', 'hanno lavorato') + ' su «' + sum.single.title + '»');
-      out.push('con ' + sfide + (levels.length === 1 ? ', livello ' + levels[0]
-        : ' (' + levels.map(k => 'livello ' + k + ': ' + sum.single.levels[k]).join(', ') + ')'));
+      out.push('con ' + sfide + (levels.length === 1 ? ', grado di difficoltà ' + grado(sum.single.app, levels[0])
+        : ' (' + levels.map(k => grado(sum.single.app, k) + ': ' + sum.single.levels[k]).join(', ') + ')'));
     } else {
       out.push(verbo(pair, 'ha svolto', 'hanno svolto') + ' un allenamento sui circuiti con ' + sum.apps.length + ' attività diverse');
-      sum.apps.slice(0, 3).forEach(a => out.push('«' + a.title + '»: ' + a.tried + (a.tried === 1 ? ' sfida' : ' sfide')));
+      sum.apps.slice(0, 3).forEach(a => out.push('«' + a.title + '»: ' + a.tried + (a.tried === 1 ? ' prova' : ' prove')));
     }
     if (sum.activeMs >= 5 * 60000) out.push('per ' + S().approxText(sum.activeMs));
     return out;
@@ -451,7 +460,7 @@ LogicaLab.sessionUI = (function () {
     ctx.beginPath(); ctx.moveTo(400, 680); ctx.lineTo(W - 400, 680); ctx.stroke();
     centered(ctx, verbo(data.pair, 'ha raggiunto', 'hanno raggiunto') + ' il Traguardo ' + (t.fasciaNome || ''), 780, 50, '400', '#0f172a', 1350);
     centered(ctx, 'in «' + (t.appTitle || '') + '»', 850, 50, '400', '#0f172a', 1350);
-    centered(ctx, 'risolvendo con sicurezza la maggior parte delle ultime sfide', 940, 38, '400', '#64748b', 1350);
+    centered(ctx, 'risolvendo con sicurezza la maggior parte delle ultime prove', 940, 38, '400', '#64748b', 1350);
     centered(ctx, dateText(t.at || Date.now()), 1140, 36, '400', '#64748b', 900);
   }
 
@@ -482,15 +491,15 @@ LogicaLab.sessionUI = (function () {
   function levelEnd(o) {
     const wrap = el('div', 'space-y-4');
     wrap.appendChild(el('p', 'text-sm text-slate-700 leading-relaxed',
-      'Hai esaminato tutte le ' + o.total + ' sfide del ' + o.title + ': ' + o.solved + (o.solved === 1 ? ' risolta' : ' risolte') + '. Come vuoi continuare?'));
+      'Hai esaminato tutte le ' + o.total + ' prove del grado di difficoltà ' + o.title + ': ' + o.solved + (o.solved === 1 ? ' risolta' : ' risolte') + '. Come vuoi continuare?'));
     const col = el('div', 'flex flex-col gap-2 items-stretch');
     let dlg;
     const act = (fn) => () => { dlg.close(); fn(); };
-    col.appendChild(btn('Altre sfide di questo livello', BTN_MAIN, act(o.again)));
-    (o.levels || []).forEach(l => col.appendChild(btn('Provo il ' + l.title, BTN, act(() => o.go(l.n)))));
+    col.appendChild(btn('Altre prove di questo grado di difficoltà', BTN_MAIN, act(o.again)));
+    (o.levels || []).forEach(l => col.appendChild(btn('Provo il grado ' + l.title, BTN, act(() => o.go(l.n)))));
     col.appendChild(btn('Scarica il resoconto', BTN, () => openResoconto({})));
     wrap.appendChild(col);
-    dlg = modal('Livello completato', wrap);
+    dlg = modal('Grado di difficoltà completato', wrap);
   }
 
   return { startDialog, mountPanel, initBanner, openResoconto, openTraguardo, levelEnd, renderLine: riga, whoBlock };

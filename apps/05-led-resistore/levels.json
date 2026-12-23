@@ -2,16 +2,16 @@
   "title": "LED e resistore su breadboard",
   "levels": [
     {
-      "prompt": "Consegna del livello 1",
-      "hint": "Suggerimento livello 1"
+      "prompt": "Consegna della Passeggiata",
+      "hint": "Suggerimento Passeggiata"
     },
     {
-      "prompt": "Consegna del livello 2",
-      "hint": "Suggerimento livello 2"
+      "prompt": "Consegna della Sfida",
+      "hint": "Suggerimento Sfida"
     },
     {
-      "prompt": "Consegna del livello 3",
-      "hint": "Suggerimento livello 3"
+      "prompt": "Consegna dell’Impresa",
+      "hint": "Suggerimento Impresa"
     }
   ],
   "description": "Costruisci il tuo primo circuito sulla breadboard."

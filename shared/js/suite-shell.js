@@ -169,7 +169,7 @@ function appSettingItems() {
     { key: 'showCount', type: 'toggle', label: 'Contatore componenti', desc: 'Mostra quanti componenti sono presenti' },
     { key: 'showHint', type: 'toggle', label: 'Promemoria breadboard', desc: 'Legenda delle piste sotto la tavola' },
     { key: 'showExample', type: 'toggle', label: 'Mostra aiuto in caso di svista', desc: 'Spiega o suggerisce la soluzione dopo l\'errore' },
-    { key: 'allowDefer', type: 'toggle', label: 'Sfide in sospeso', desc: 'Consente di rimandare una sfida alla fine del livello' }
+    { key: 'allowDefer', type: 'toggle', label: 'Prove in sospeso', desc: 'Consente di rimandare una prova alla fine del grado di difficoltà' }
   ];
   return [...common, ...(APP.extraSettings || [])];
 }
@@ -214,17 +214,17 @@ function buildPage() {
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <span id="badge-level" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
-              Livello 1 · Base
+              Passeggiata
             </span>
             <span id="question-counter" class="text-xs font-bold text-slate-500">
-              Sfida 1
+              Prova 1
             </span>
           </div>
 
           <!-- Griglia 5x4 avanzamento domande -->
           <div>
             <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-2">
-              <span>Le tue sfide</span>
+              <span>Le tue prove</span>
               <span id="level-progress-text"></span>
             </div>
             <div id="progress-grid" class="grid grid-cols-5 gap-1.5">
@@ -236,10 +236,10 @@ function buildPage() {
         <!-- Sessione di allenamento (obiettivo, resoconto) -->
         <div id="session-panel" class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3"></div>
 
-        <!-- Percorso 3 Livelli + Accesso Attestati -->
+        <!-- Gradi di difficoltà + accesso agli attestati -->
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Percorso didattico</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Gradi di difficoltà</h2>
             
           </div>
           <div id="level-note" class="space-y-2"></div>
@@ -271,11 +271,11 @@ function buildPage() {
         </div>
       </section>
 
-      <!-- FASCIA DESTRA: SFIDA E RISPOSTE -->
+      <!-- FASCIA DESTRA: PROVA E RISPOSTE -->
       <aside class="lg:col-span-3 space-y-4">
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
           <div>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600">Obiettivo della sfida</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600">Obiettivo della prova</span>
             <h2 id="objective-title" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 leading-snug">${typeof APP.objectiveHTML === 'function' ? '' : APP.objectiveHTML}</h2>
           </div>
 
@@ -298,9 +298,9 @@ function buildPage() {
               <span>${APP.verifyLabel || 'Verifica'}</span>
               <span class="kbd-hint text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-white/20">Invio</span>
             </button>
-            <button id="btn-defer" type="button" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5" title="Rimanda questa sfida e risolvila per ultima nel livello"></button>
+            <button id="btn-defer" type="button" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5" title="Rimanda questa prova e falla per ultima in questo grado di difficoltà"></button>
             <button id="btn-next" type="button" class="hidden w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2">
-              <span id="btn-next-label">Prossima sfida</span>
+              <span id="btn-next-label">Prossima prova</span>
               <span class="kbd-hint text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-white/20">Invio</span>
             </button>
           </div>
@@ -353,7 +353,7 @@ function buildPage() {
       <div class="p-5 space-y-3 text-sm text-slate-600 leading-relaxed">
         ${APP.rulesHTML}
         <p class="text-xs text-slate-500">
-          Ogni livello ha <strong>20 sfide</strong>. Non ci sono vite né punteggi: se una sfida non riesce, leggi il suggerimento e vai avanti con calma. Puoi lasciare in sospeso una sfida e riprenderla più tardi, e puoi cambiare livello quando vuoi.
+          Ogni grado di difficoltà ha <strong>20 prove</strong>. Non ci sono vite né punteggi: se una prova non riesce, leggi il suggerimento e vai avanti con calma. Puoi lasciare in sospeso una prova e riprenderla più tardi, e puoi cambiare grado di difficoltà quando vuoi.
         </p>
       </div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
@@ -479,7 +479,7 @@ function renderSidebar() {
   const meta = APP.levelMeta[state.currentLevel];
 
   document.getElementById('badge-level').textContent = meta.title;
-  document.getElementById('question-counter').textContent = `Sfida ${state.questionIndex + 1}`;
+  document.getElementById('question-counter').textContent = `Prova ${state.questionIndex + 1}`;
 
   const completedCount = state.results.filter((r) => r === 'correct').length;
   document.getElementById('level-progress-text').textContent =
@@ -490,7 +490,7 @@ function renderSidebar() {
       const isCurrent = idx === state.questionIndex;
       let cls = 'bg-slate-100 text-slate-500 border-slate-200';
       let content = `<span>${idx + 1}</span>`;
-      let titleAttr = `Sfida ${idx + 1}`;
+      let titleAttr = `Prova ${idx + 1}`;
       if (res === 'correct') {
         cls = 'bg-emerald-500 text-white border-emerald-600';
         content = '<span aria-hidden="true">✓</span>';
@@ -508,7 +508,7 @@ function renderSidebar() {
       const isNavigable = (res === null || res === 'deferred') && !isCurrent && !state.answered;
       if (isNavigable) {
         cls += ' cursor-pointer hover:bg-slate-200 hover:border-slate-500 transition';
-        titleAttr += res === 'deferred' ? ' · Clicca per riprendere subito' : ' · Clicca per aprire questa sfida';
+        titleAttr += res === 'deferred' ? ' · Clicca per riprendere subito' : ' · Clicca per aprire questa prova';
         return `<button type="button" data-jump-question="${idx}" title="${titleAttr}" aria-label="${titleAttr}" class="h-7 w-full rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</button>`;
       }
       return `<div title="${titleAttr}" aria-label="${titleAttr}"${isCurrent ? ' aria-current="step"' : ''} class="h-7 rounded-lg border text-xs font-semibold flex items-center justify-center ${cls}">${content}</div>`;
@@ -527,7 +527,7 @@ function renderSidebar() {
       return `
         <div class="rounded-xl border p-2.5 ${box}">
           <div class="flex items-center justify-between gap-2">
-            <div class="text-xs font-bold text-slate-800">Livello ${l} · ${m.shortName}</div>
+            <div class="text-xs font-bold text-slate-800">${m.shortName}</div>
             ${statusTag}
           </div>
           <p class="text-[11px] text-slate-500 mt-1 leading-snug">${m.description}</p>
@@ -564,7 +564,7 @@ function renderRightPanel() {
     btnDefer.classList.remove('hidden');
     if (unresolved <= 1) {
       btnDefer.disabled = true;
-      btnDefer.innerHTML = '<span>⏳ Ultima sfida rimasta del livello</span>';
+      btnDefer.innerHTML = '<span>⏳ Ultima prova rimasta di questo grado</span>';
     } else {
       btnDefer.disabled = false;
       const extra = deferred > 0 ? ` · ${deferred} in coda` : '';
@@ -576,8 +576,8 @@ function renderRightPanel() {
     btnVerify.classList.add('hidden');
     btnNext.classList.remove('hidden');
     const label = document.getElementById('btn-next-label');
-    if (findNextUnresolvedIndex(state.questionIndex) === -1 && state.lastOutcome === 'correct') label.textContent = 'Vedi attestato livello';
-    else label.textContent = 'Prossima sfida';
+    if (findNextUnresolvedIndex(state.questionIndex) === -1 && state.lastOutcome === 'correct') label.textContent = 'Vedi attestato';
+    else label.textContent = 'Prossima prova';
   } else {
     btnVerify.classList.toggle('hidden', Boolean(APP.noVerifyButton));
     btnVerify.disabled = !APP.canVerify();
@@ -733,7 +733,7 @@ function requestLevel(target, opts) {
   const hints = window.LogicaLab && LogicaLab.levelHints;
   if (hints && !hints.canEnter(target)) return;
   const inProgress = state.results.some((r) => r === 'correct' || r === 'wrong');
-  if (inProgress && !(opts && opts.noConfirm) && !window.confirm('Cambiando livello ricominci con un nuovo gruppo di sfide. Vuoi andare?')) return;
+  if (inProgress && !(opts && opts.noConfirm) && !window.confirm('Cambiando grado di difficoltà ricominci con un nuovo gruppo di prove. Vuoi andare?')) return;
   if (hints) hints.announce(target);
   startLevel(target);
 }

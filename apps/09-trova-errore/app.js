@@ -27,7 +27,7 @@ function load(i) {
 }
 
 function verifica() {
-  // TODO: controllare la soluzione del livello corrente
+  // TODO: controllare la soluzione del grado di difficoltà corrente
   const ok = false;
   show($("feedback"), ok);
   if (ok) { markDone(APP_ID, current); levelBar($("levels"), APP_ID, levels.length, current, load); }

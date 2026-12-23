@@ -10,7 +10,7 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 - `.nojekyll` – file vuoto: GitHub Pages pubblica la cartella così com'è, senza Jekyll (serve per `apps/_template`)
 - `apps.json` – elenco delle app (id, titolo, descrizione, stato `existing`/`todo`)
 - `shared/css` – colori e componenti comuni (`tokens.css`, `components.css`)
-- `shared/js` – moduli comuni: `settings.js` (impostazioni di suite, compatibili con le app esistenti), `progress.js` (progressi), `feedback.js` (messaggi gentili), `ui.js` (header, barra livelli, caricamento JSON)
+- `shared/js` – moduli comuni: `settings.js` (impostazioni di suite, compatibili con le app esistenti), `progress.js` (progressi), `feedback.js` (messaggi gentili), `ui.js` (header, barra dei gradi di difficoltà, caricamento JSON)
 - `apps/_template` – modello da copiare per una nuova app
 - `apps/NN-nome` – una cartella per app (`index.html`, `style.css`, `app.js`, `levels.json`)
 
@@ -30,18 +30,18 @@ Suite di web app per allenarsi sui concetti base dei circuiti elettrici (breadbo
 
 - Nessun timer, nessun punteggio negativo, nessun rosso: gli errori sono "riprova" in arancione.
 - Sessioni di allenamento (obiettivo, 4 ore, Resoconto di allenamento): modello nel nucleo comune (`shared/core/session.js`, copiato da Logica Lab), interfaccia in `shared/js/session-ui.js`, registro delle app in `shared/js/suite-registry.js`.
-- **Nucleo allineato a Logica Lab 1.27.1** (`node tools/sync-core.js` da Logica Lab): `session.js` ha ora anche la **pausa** (`pause()`, campi `pausedAt` e `pauses`; iniziare o riprendere una sessione mette in pausa quella attiva della stessa scheda), `messages.js` e `tiles-core.js` accettano un lessico opzionale (`LogicaLab.lessico`) che qui non c'è: Circuiti continua a dire «schemi». L'interfaccia di Circuiti non è cambiata (non ha ancora il pulsante «Metti in pausa»: la pausa automatica dopo 40 minuti e il riquadro «Hai una sessione in pausa» funzionano come prima). Solo le app 01 e 02 usano il nucleo.
+- **Nucleo allineato a Logica Lab 1.35.0** (ultimo cambiamento: vocabolario dei gradi di difficoltà, `levels.js` e `messages.js`; `session.js` e `tiles-core.js` sono rimasti uguali dalla 1.27.1; `LogicaLab.lessico` in `shared/js/suite-registry.js` dà il nome «prova/prove» a ciò che si conta) — versione precedente: **1.27.1** (`node tools/sync-core.js` da Logica Lab): `session.js` ha ora anche la **pausa** (`pause()`, campi `pausedAt` e `pauses`; iniziare o riprendere una sessione mette in pausa quella attiva della stessa scheda), `messages.js` e `tiles-core.js` accettano un lessico opzionale (`LogicaLab.lessico`) che qui non c'è: Circuiti continua a dire «schemi». L'interfaccia di Circuiti non è cambiata (non ha ancora il pulsante «Metti in pausa»: la pausa automatica dopo 40 minuti e il riquadro «Hai una sessione in pausa» funzionano come prima). Solo le app 01 e 02 usano il nucleo.
 - **Chi si allena** (uno studente o una coppia): i nomi appartengono alla sessione e spariscono con lei (nel nucleo: `getWho()`, `setWho()`, campi `pair`, `names`, `name`). Il blocco con la scelta «Uno studente / Una coppia» e i due campi è `LogicaLab.sessionUI.whoBlock` (`session-ui.js`); lo usano la finestra «Inizia una sessione», il Resoconto, il Traguardo e la scheda «Chi si allena» delle impostazioni di suite (`suite-shell.js`, contenitore `#set-who`). Per una coppia il Resoconto e i Traguardi scrivono al plurale. Il vecchio nome fisso nelle impostazioni (`studentName`) non c'è più: se è rimasto nel dispositivo, viene tolto al primo caricamento.
-- Livello suggerito (`shared/js/level-hints.js`, regole e messaggi del nucleo comune): avviso gentile se si sceglie un livello più alto di quello suggerito e, dopo una risposta, invito a provare un livello più alto o più facile. I **Traguardi** (4 sfide su 5 consecutive risolte in una fascia) sostituiscono gli attestati di livello e il Diploma finale; a fine livello una finestra chiede come continuare.
-- **Maestro** (livello 4 di Connector, fascia `maestro` in `shared/js/suite-registry.js`) è l'unico livello che si apre con un patto: una sessione con obiettivo raggiunto, 10 sfide Avanzato risolte, un obiettivo nella sessione di questa scheda (`maestroMancano`, nel nucleo comune). Se manca qualcosa, una nota lo spiega con il pulsante «Scegli un obiettivo»; quando è aperto compare un benvenuto con una comparsa morbida. Il Trainer non ha Maestro.
-- Livelli a difficoltà crescente, sempre aperti (si sceglie dove andare) e sempre rigiocabili.
+- Livello suggerito (`shared/js/level-hints.js`, regole e messaggi del nucleo comune): avviso gentile se si sceglie un grado di difficoltà più alto di quello suggerito e, dopo una risposta, invito a provarne uno più alto o più facile. I **Traguardi** (4 prove su 5 consecutive risolte in una fascia) sostituiscono gli attestati di livello e il Diploma finale; a fine grado una finestra chiede come continuare.
+- **Leggenda** (livello 4 di Connector, fascia `maestro` in `shared/js/suite-registry.js`) è l'unico grado di difficoltà che si apre con un patto: una sessione con obiettivo raggiunto, 10 prove di Impresa risolte, un obiettivo nella sessione di questa scheda (`maestroMancano`, nel nucleo comune). Se manca qualcosa, una nota lo spiega con il pulsante «Scegli un obiettivo»; quando è aperto compare un benvenuto con una comparsa morbida. Il Trainer non ha la Leggenda.
+- Gradi di difficoltà crescenti, sempre aperti (si sceglie dove andare) e sempre rigiocabili. **Vocabolario comune con Logica Lab (nucleo 1.35.0):** la scala è Passeggiata, Sfida, Impresa, Leggenda (id interni `base`, `intermedio`, `avanzato`, `maestro`: non si rinominano, e i numeri `'1'…'4'` dei livelli restano quelli che il guscio passa a `record()`); nei testi visibili non si scrive «livello» ma «grado di difficoltà» (la parola «Livello» è riservata a un futuro Livello vero, di competenze); l'unità è la **prova** (non «sfida»: Sfida è un grado). Sessioni salvate con i nomi vecchi continuano a funzionare (`fasciaDiLivello` conosce sia i numeri sia i nomi).
 - Suggerimento sempre disponibile.
 - Stesso aspetto (token CSS) e stessi moduli JS in tutte le app, così sembrano un unico set.
 
 ## Aggiungere un'app
 
 1. Copia `apps/_template` in `apps/NN-nome`.
-2. Imposta `APP_ID` in `app.js` e titolo/livelli in `levels.json`.
+2. Imposta `APP_ID` in `app.js` e titolo/gradi di difficoltà in `levels.json`.
 3. Aggiungi la voce in `apps.json`.
 
 ## Pubblicazione
@@ -60,7 +60,7 @@ Sessioni e impostazioni stanno nel `localStorage` del browser, separato per ogni
 
 - Le app 01 e 02 sono file singoli (Tailwind CDN + Google Fonts) e restano così: non vengono modificate.
 - Impostazioni di suite in localStorage alla chiave `circuit_suite_common_settings_v1`; impostazioni di app a `circuit_suite_app_<nome>_v1`.
-- Layout a tre fasce (avanzamento | area di lavoro | domanda), livelli da 20 domande, livelli sempre aperti (si può passare a un altro livello con «Provalo»), nessun punteggio, nessuna vita e nessuna ripartenza: una svista è solo un messaggio per riprovare. 
+- Layout a tre fasce (avanzamento | area di lavoro | domanda), gradi di difficoltà da 20 prove, sempre aperti (si può passare a un altro grado con «Provalo»), nessun punteggio, nessuna vita e nessuna ripartenza: una svista è solo un messaggio per riprovare. 
 - Nota: le due app usano nomi di campo diversi per le stesse opzioni (`fontScale`/`textSize`, `reducedMotion`/`reduceMotion`, `showShortcuts`/`showKbdHints`); `shared/js/settings.js` li legge e li scrive entrambi.
 
 
@@ -70,7 +70,7 @@ Le app 01 e 02 usano lo stesso guscio:
 
 - `apps/<app>/index.html` — pagina minima con `<div id="suite-root">`
 - `apps/<app>/app.js` — motore dell'app e oggetto `APP` (testi, livelli, ganci)
-- `shared/js/suite-shell.js` — barra laterale, livelli, sfide in sospeso, impostazioni, fine livello, audio
+- `shared/js/suite-shell.js` — barra laterale, gradi di difficoltà, prove in sospeso, impostazioni, fine grado, audio
 - `shared/js/breadboard.js` — disegno comune della breadboard
 - `shared/css/suite.css` — stile comune; `tailwind.css` e `fonts.css` sono **generati**
 

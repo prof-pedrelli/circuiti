@@ -9,7 +9,7 @@
 <body>
   <header class="app-header"><h1>Circuiti – suite di allenamento</h1></header>
   <main>
-    <p>Scegli un'attività. Ogni app ha livelli che si sbloccano uno dopo l'altro: puoi sbagliare e riprovare quante volte vuoi.</p>
+    <p>Scegli un'attività. Ogni app ha diversi gradi di difficoltà, sempre aperti: puoi sbagliare e riprovare quante volte vuoi.</p>
     <div class="grid" id="apps"></div>
   </main>
   <script type="module">
@@ -24,7 +24,7 @@
       el.href = a.path;
       el.innerHTML = `<span class="badge ${soon ? "soon" : ""}">${soon ? "in arrivo" : "Attività " + (i + 1)}</span>
         <h2>${a.title}</h2><p>${a.description}</p>
-        <small>Livelli completati: ${getDone(a.id).length}</small>`;
+        <small>Gradi di difficoltà completati: ${getDone(a.id).length}</small>`;
       grid.appendChild(el);
     });
   </script>

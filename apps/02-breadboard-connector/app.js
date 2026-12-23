@@ -12,7 +12,7 @@ const APP = {
   verifyLabel: 'Verifica collegamento',
   intros: {
     L4: {
-      title: 'Livello 4 · Esperto: due fili',
+      title: 'Leggenda: due fili',
       html: `<p>Da qui hai a disposizione <strong>due fili verdi</strong>. Un solo filo che unisca direttamente il nodo di A e quello di B <strong>non è consentito</strong>: devi passare da un <strong>nodo intermedio</strong>, cioè da un'altra pista libera.</p><div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3 text-xs text-slate-700"><strong>Come fare:</strong> primo filo dal nodo di A al nodo intermedio, secondo filo dal nodo intermedio al nodo di B. Per ogni nodo ti servono fori liberi e diversi.</div><p class="text-xs text-slate-500">Per ora non ci sono altre regole: impara con calma a passare da un nodo intermedio.</p>`
     },
     L4C: {
@@ -60,7 +60,7 @@ const APP = {
   kbdHTML: '<kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">Esc</kbd> annulla · <kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">Invio</kbd> conferma',
 
   rulesHTML: `
-    <p>In ogni sfida ti vengono mostrati due punti <strong class="text-amber-600">A</strong> e <strong class="text-violet-600">B</strong> inizialmente <strong>isolati</strong> tra loro, insieme ad alcuni collegamenti blu già montati.</p>
+    <p>In ogni prova ti vengono mostrati due punti <strong class="text-amber-600">A</strong> e <strong class="text-violet-600">B</strong> inizialmente <strong>isolati</strong> tra loro, insieme ad alcuni collegamenti blu già montati.</p>
     <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-2 text-xs text-slate-700">
       <div class="font-bold text-indigo-900">Le 3 regole d'oro:</div>
       <ul class="list-disc pl-4 space-y-1">
@@ -69,26 +69,26 @@ const APP = {
         <li><strong>Vietato il collegamento diretto:</strong> nessuno dei due estremi del tuo filo verde può essere inserito direttamente nel foro <strong>A</strong> o nel foro <strong>B</strong>.</li>
       </ul>
     </div>
-    <p class="text-xs text-slate-500"><strong>Livello 4:</strong> hai <strong>due fili</strong> e devi passare da un nodo intermedio. Più avanti compaiono punti (C, D) che non devono restare collegati ad A o B.</p>`,
+    <p class="text-xs text-slate-500"><strong>Leggenda:</strong> hai <strong>due fili</strong> e devi passare da un nodo intermedio. Più avanti compaiono punti (C, D) che non devono restare collegati ad A o B.</p>`,
 
   levelMeta: {
     1: {
-      title: 'Livello 1 · Base', shortName: 'Base', wireRange: [1, 2],
+      title: 'Passeggiata', shortName: 'Passeggiata', wireRange: [1, 2],
       description: '1–2 collegamenti blu già presenti. Sfrutta le strisce orizzontali e i primi binari verticali.',
       skills: ['Riconoscimento delle piste orizzontali a–e e f–j', 'Superamento del solco centrale tramite ponticelli indiretti', 'Uso dei binari verticali di alimentazione + e −', 'Rispetto del vincolo di collegamento non diretto']
     },
     2: {
-      title: 'Livello 2 · Intermedio', shortName: 'Intermedio', wireRange: [3, 4],
+      title: 'Sfida', shortName: 'Sfida', wireRange: [3, 4],
       description: '3–4 collegamenti blu con percorsi multi-tratto e nodi ramificati.',
       skills: ['Analisi di reti multi-tratto con 3–4 ponticelli', 'Individuazione di nodi estesi su più righe e binari', 'Distinzione tra rami attivi e rami isolati (distrattori)', 'Sintesi del ponte minimo per chiudere il percorso']
     },
     3: {
-      title: 'Livello 3 · Avanzato', shortName: 'Avanzato', wireRange: [5, 6],
+      title: 'Impresa', shortName: 'Impresa', wireRange: [5, 6],
       description: '5–6 collegamenti blu con reti articolate e nodi complessi.',
       skills: ['Tracciamento topologico di reti complesse a 5–6 ponticelli', 'Gestione di percorsi indiretti attraverso binari bilaterali', 'Esclusione rapida di rami morti e ponti ridondanti', 'Padronanza completa della continuità su breadboard']
     },
     4: {
-      title: 'Livello 4 · Esperto', shortName: 'Esperto', wireRange: [3, 6],
+      title: 'Leggenda', shortName: 'Leggenda', wireRange: [3, 6],
       description: 'Due fili verdi e nodi intermedi, poi punti C e D da non toccare.',
       skills: ['Progettazione di un percorso a due fili tramite nodo intermedio', 'Riconoscimento dei nodi contaminati da punti da non collegare', 'Scelta del percorso pulito tra più alternative', 'Controllo di collegamenti indesiderati (cortocircuiti)']
     }
@@ -858,7 +858,7 @@ function buildFeedback(q) {
     fb.bodyHTML = `Il collegamento ${mine} tocca direttamente un punto target. Prova invece a collegarti a un altro foro della stessa pista interna (o a un ponticello blu già unito ad A o B).`;
   } else if (state.lastOutcome === 'direct_node') {
     fb.title = 'Serve un nodo intermedio';
-    fb.bodyHTML = `Un filo da solo non può unire direttamente il nodo di <strong>A</strong> e quello di <strong>B</strong>. In questo livello devi andare dal nodo di A a un nodo intermedio e poi da lì al nodo di B.`;
+    fb.bodyHTML = `Un filo da solo non può unire direttamente il nodo di <strong>A</strong> e quello di <strong>B</strong>. In questo grado di difficoltà devi andare dal nodo di A a un nodo intermedio e poi da lì al nodo di B.`;
   } else if (state.lastOutcome === 'forbidden_touched') {
     const t = (state.touchedForbidden || []).map((h) => FORBIDDEN_LETTERS[q.forbidden.indexOf(h)] + ' (' + lab(h) + ')').join(' e ');
     fb.title = 'Attenzione: hai collegato un punto da evitare';

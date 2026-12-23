@@ -6,8 +6,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const LEVELS = [
   {
     id: 1,
-    name: 'Livello 1',
-    shortName: 'Livello 1',
+    name: 'Passeggiata',
+    shortName: 'Passeggiata',
     desc: '1–2 fili blu · 1 resistenza',
     minWires: 1,
     maxWires: 2,
@@ -17,8 +17,8 @@ const LEVELS = [
   },
   {
     id: 2,
-    name: 'Livello 2',
-    shortName: 'Livello 2',
+    name: 'Sfida',
+    shortName: 'Sfida',
     desc: '2–4 fili blu · 1–2 resistenze',
     minWires: 2,
     maxWires: 4,
@@ -28,8 +28,8 @@ const LEVELS = [
   },
   {
     id: 3,
-    name: 'Livello 3',
-    shortName: 'Livello 3',
+    name: 'Impresa',
+    shortName: 'Impresa',
     desc: '4–5 fili blu · 2–3 resistenze',
     minWires: 4,
     maxWires: 5,
@@ -1181,7 +1181,7 @@ const APP = {
   kbdHTML: '<kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">1</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">2</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">3</kbd> rispondi · <kbd class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-mono-code">Invio</kbd> avanti',
 
   rulesHTML: `
-    <p>In ogni sfida ti vengono mostrati due punti <strong class="text-amber-600">A</strong> e <strong class="text-fuchsia-600">B</strong> su una breadboard con fili blu e resistenze già montati.</p>
+    <p>In ogni prova ti vengono mostrati due punti <strong class="text-amber-600">A</strong> e <strong class="text-fuchsia-600">B</strong> su una breadboard con fili blu e resistenze già montati.</p>
     <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-2 text-xs text-slate-700">
       <div class="font-bold text-indigo-900">Scegli una tra 3 risposte:</div>
       <ul class="list-disc pl-4 space-y-1">
@@ -1192,9 +1192,9 @@ const APP = {
     </div>`,
 
   levelMeta: {
-    1: { title: 'Livello 1 · Base', shortName: 'Base', description: '1–2 fili blu · 1 resistenza. Strisce, solco centrale e binari.', skills: LEVEL_SKILLS[0] },
-    2: { title: 'Livello 2 · Intermedio', shortName: 'Intermedio', description: '2–4 fili blu · 1–2 resistenze. Percorsi multi-tratto.', skills: LEVEL_SKILLS[1] },
-    3: { title: 'Livello 3 · Avanzato', shortName: 'Avanzato', description: '4–5 fili blu · 2–3 resistenze. Reti articolate.', skills: LEVEL_SKILLS[2] }
+    1: { title: 'Passeggiata', shortName: 'Passeggiata', description: '1–2 fili blu · 1 resistenza. Strisce, solco centrale e binari.', skills: LEVEL_SKILLS[0] },
+    2: { title: 'Sfida', shortName: 'Sfida', description: '2–4 fili blu · 1–2 resistenze. Percorsi multi-tratto.', skills: LEVEL_SKILLS[1] },
+    3: { title: 'Impresa', shortName: 'Impresa', description: '4–5 fili blu · 2–3 resistenze. Reti articolate.', skills: LEVEL_SKILLS[2] }
   },
 
   coordLabels: (q) => [q.holeA.shortLabel, q.holeB.shortLabel],
