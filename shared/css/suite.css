@@ -57,3 +57,29 @@ html.suite-hide-shortcuts #kbd-footer { display: none !important; }
 /* Ombra morbida per ponticelli blu e resistenze */
 .jumper-shadow { filter: drop-shadow(0px 2px 2px rgba(15, 23, 42, 0.24)); }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+
+/* Scheda della sessione (shared/js/session-ui.js): avviso e fila di tessere, gli stessi segni di Logica Lab.
+   Scritti a mano (non Tailwind): così non serve rigenerare tailwind.css. Colori della suite: indaco. */
+.ll-banner { display: flex; flex-direction: column; gap: .5rem; padding: .6rem .75rem; border-radius: .75rem; border: 1px solid #c7d2fe; background: rgba(238, 242, 255, .8); }
+.ll-banner[hidden] { display: none; }
+.ll-banner__text { margin: 0; font-size: .8rem; line-height: 1.35; color: #1e293b; }
+.ll-banner__row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ll-banner__row > button { flex: 1 1 auto; }
+
+.ll-tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; max-height: 11.5rem; overflow-y: auto; }
+.ll-tile { margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: .15rem; }
+.ll-tile__n { display: block; text-align: center; font-size: .72rem; line-height: 1.1; color: #64748b; font-variant-numeric: tabular-nums; }
+.ll-tile--corso .ll-tile__n { color: #0f172a; font-weight: 700; }
+.ll-tile__btn, .ll-tile__txt { display: flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 .25rem; box-sizing: border-box;
+  border-radius: 6px; font: inherit; font-size: .9rem; font-weight: 600; line-height: 1; }
+.ll-tile__btn { cursor: pointer; }
+.ll-tile--risolto .ll-tile__btn { background: #4f46e5; border: 2px solid #4f46e5; color: #ffffff; }
+.ll-tile--aiutato .ll-tile__btn, .ll-tile--esaminato .ll-tile__btn { background: #e0e7ff; border: 2px solid #4f46e5; color: #1e1b4b; }
+.ll-tile--corso .ll-tile__txt { background: #ffffff; border: 3px solid #4f46e5; color: #1e1b4b; }
+.ll-tile--fare .ll-tile__txt, .ll-tile--piu .ll-tile__txt { background: #ffffff; border: 2px dashed #94a3b8; color: #64748b; font-weight: 500; }
+.ll-tile--piu { opacity: .6; }                              /* la fila che continua: due tessere che sfumano */
+.ll-tile--piu + .ll-tile--piu { opacity: .3; }
+.ll-tiles__more { align-self: center; color: #64748b; }
+.ll-tiles__caption { margin: 0; font-size: .75rem; color: #64748b; }
+.ll-tiles__caption:empty { display: none; }
+html.suite-high-contrast .ll-tile--fare .ll-tile__txt, html.suite-high-contrast .ll-tile--piu .ll-tile__txt { border-color: #475569; }

@@ -641,8 +641,16 @@ function refreshAllUI() {
 /* -------------------------------------------------------------------------
  * Flusso delle sfide: risposta, sfide in sospeso, avanzamento, livelli
  * ---------------------------------------------------------------------- */
+/* Dice al resto della pagina se la prova è conclusa ma la prossima non è ancora aperta: <html data-schema-concluso="true|false"> e
+   l'evento «logicalab:schema» (lo usa la fila di tessere in session-ui.js: la tessera dopo si accende solo con «Prossima prova»). */
+function segnalaProva() {
+  document.documentElement.dataset.schemaConcluso = state.answered ? 'true' : 'false';
+  document.dispatchEvent(new CustomEvent('logicalab:schema'));
+}
+
 function resetQuestionState() {
   state.answered = false;
+  segnalaProva();
   state.lastOutcome = null;
   if (APP.resetQuestionUI) APP.resetQuestionUI(state);
 }
@@ -651,6 +659,7 @@ function resetQuestionState() {
 function submitResult(isCorrect, outcome) {
   if (state.answered) return;
   state.answered = true;
+  document.documentElement.dataset.schemaConcluso = 'true';        // prima di record(): la fila di tessere si ridisegna già coerente
   state.lastOutcome = isCorrect ? 'correct' : outcome || 'wrong';
   if (window.LogicaLab && LogicaLab.session) {
     // Ogni sfida esaminata entra nella sessione di allenamento (livello come testo: '1', '2', ...).
@@ -665,6 +674,7 @@ function submitResult(isCorrect, outcome) {
     playTone('gentle_hint');
   }
   refreshAllUI();
+  segnalaProva();
 }
 
 function findNextUnresolvedIndex(fromIdx) {

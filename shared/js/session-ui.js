@@ -1,12 +1,13 @@
 /* Suite Circuiti – interfaccia delle sessioni di allenamento (Tailwind).
    Il modello (obiettivo, 4 ore, pausa, schemi registrati) è nel nucleo comune: shared/core/session.js.
-   Qui ci sono solo: il riquadro in cima alla pagina, la finestra «Inizia una sessione», il pannello nella fascia
-   a sinistra e il Resoconto di allenamento (anteprima su canvas e PNG). Tutto ciò che scrive l'utente (nome,
+   Qui ci sono solo: gli avvisi (pausa da riprendere, obiettivo raggiunto: stanno dentro la scheda a sinistra), la finestra
+   «Inizia una sessione», la scheda nella fascia a sinistra (con la fila di tessere) e il Resoconto di allenamento (anteprima
+   su canvas e PNG). Tutto ciò che scrive l'utente (nome,
    titolo) entra nella pagina solo come testo. Va caricato dopo session.js e prima di suite-shell.js. */
 window.LogicaLab = window.LogicaLab || {};
 
 LogicaLab.sessionUI = (function () {
-  const BANNER_OFF = 'logicalab.session.banner.off';   // sessionStorage: «Più tardi» in questa scheda
+  let avviso = null;                                   // il riquadro dell'avviso: lo crea initBanner, lo colloca mountPanel
   const S = () => LogicaLab.session;
 
   const BTN = 'px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:bg-slate-50 transition';
@@ -194,74 +195,130 @@ LogicaLab.sessionUI = (function () {
     who.focus();
   }
 
-  /* ---------- Riquadro in cima alla pagina ---------- */
+  /* ---------- Avvisi dentro la scheda della sessione ----------
+     Come in Logica Lab (1.33.0): niente fascia larga come la pagina e niente «Più tardi». Il riquadro compare solo in due casi:
+     una sessione in pausa da riprendere, oppure l'obiettivo raggiunto. Senza sessione l'invito a iniziarne una è già nella scheda. */
   function initBanner() {
-    const main = document.querySelector('main');
-    if (!main) return;
-    const box = el('section', 'mb-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 flex flex-wrap items-center gap-3');
+    const box = el('section', 'll-banner');
     box.setAttribute('aria-label', 'Sessione di allenamento');
-    box.classList.add('hidden');            // con Tailwind «flex» batte [hidden]: si nasconde con la classe
-    const txt = el('p', 'flex-1 min-w-[16rem] text-sm text-slate-800');
-    const row = el('div', 'flex flex-wrap gap-2');
+    box.hidden = true;
+    const txt = el('p', 'll-banner__text');
+    const row = el('div', 'll-banner__row');
     box.append(txt, row);
-    main.insertBefore(box, main.firstChild);
+    avviso = box;
 
     function show(text, buttons) {
       txt.textContent = text; row.textContent = '';
       buttons.forEach(b => row.appendChild(b));
-      box.classList.remove('hidden');
+      box.hidden = false;
     }
-    function laterOff() { try { sessionStorage.setItem(BANNER_OFF, '1'); } catch (e) { /* ignora */ } update(); }
-    function isOff() { try { return sessionStorage.getItem(BANNER_OFF) === '1'; } catch (e) { return false; } }
-
     function update() {
       const s = S().summary();
       if (s) {
         const g = S().goalStatus(s);
         if (g.reached && !s.goalSeen) {
-          show('Obiettivo raggiunto: ' + g.text + '. Bel lavoro! Puoi scaricare il resoconto oppure continuare ad allenarti.', [
-            btn('Scarica il resoconto', BTN_MAIN, () => { S().markGoalSeen(s.id); openResoconto({ id: s.id }); }),
-            btn('Concludi la sessione', BTN, () => { S().markGoalSeen(s.id); openResoconto({ id: s.id, ending: true }); }),
+          show('Obiettivo raggiunto: ' + g.text + '. Bel lavoro! Puoi concludere la sessione oppure continuare ad allenarti.', [
+            btn('Concludi la sessione', BTN_MAIN, () => { S().markGoalSeen(s.id); openResoconto({ id: s.id, ending: true }); }),
             btn('Continua', BTN, () => S().markGoalSeen(s.id))
           ]);
           return;
         }
-        box.classList.add('hidden');
+        box.hidden = true;
         return;
       }
-      if (isOff()) { box.classList.add('hidden'); return; }
       const inPausa = S().list().filter(x => x.status === 'in pausa')[0];
       if (inPausa) {
         show('Hai una sessione in pausa: ' + etichetta(inPausa) + ' (' + plural(inPausa.total, 'prova', 'prove') + '). Vuoi riprenderla?', [
-          btn('Riprendila', BTN_MAIN, () => S().switchTo(inPausa.id)),
-          btn('Nuova sessione', BTN, () => startDialog()),
-          btn('Più tardi', BTN, laterOff)
+          btn('Riprendila', BTN_MAIN, () => S().switchTo(inPausa.id))
         ]);
       } else {
-        show('Vuoi iniziare una sessione di allenamento? Puoi scegliere un obiettivo oppure allenarti liberamente.', [
-          btn('Inizia una sessione', BTN_MAIN, () => startDialog()),
-          btn('Più tardi', BTN, laterOff)
-        ]);
+        box.hidden = true;                                   // nessuna sessione: l'invito è già nella scheda
       }
     }
     document.addEventListener('logicalab:session', update);
-    setInterval(update, 30000);
+    setInterval(update, 30000);          // per l'obiettivo a minuti e per la pausa
     update();
+  }
+
+  /* ---------- Fila di tessere (la logica sta nel nucleo: shared/core/tiles-core.js) ----------
+     Una tessera per prova: ✓ risolta, ✓ su fondo tenue risolta con un aiuto, ○ esaminata e non risolta, ▶ la prova di adesso,
+     vuota tratteggiata «da fare»; il numero sta sempre sotto la tessera. Con la prova appena conclusa e la successiva non ancora
+     aperta (html[data-schema-concluso="true"], messo dal guscio) la tessera dopo resta «da fare». Nessuna percentuale, nessun rosso. */
+  const SEGNO = { risolto: '✓', aiutato: '✓', esaminato: '○' };
+  const STATO = { risolto: 'risolta', aiutato: 'risolta con un aiuto', esaminato: 'esaminata', corso: 'in corso', fare: 'da fare' };
+  function nomeFascia(id) {
+    const f = LogicaLab.levels && LogicaLab.levels.fascia && LogicaLab.levels.fascia(id);
+    return f ? f.nome : '';
+  }
+  function etichettaTessera(t) {
+    const parti = ['Prova ' + t.n];
+    const f = nomeFascia(t.fascia);
+    if (f) parti.push(f);
+    if (t.appTitle) parti.push(t.appTitle.replace(/:.*$/, ''));
+    return parti.join(' · ') + ' · ' + (STATO[t.kind] || '');
+  }
+  function disegnaTessere(sum, list, caption) {
+    const core = LogicaLab.tilesCore;
+    list.textContent = '';
+    caption.textContent = '';
+    if (!core || !sum) return;
+    const r = core.build(sum, {});
+    if (document.documentElement.dataset.schemaConcluso === 'true') {
+      r.tiles.forEach(t => { if (t.kind === 'corso') t.kind = 'fare'; });
+    }
+    list.setAttribute('aria-label', 'Percorso della sessione: ' + core.frase(r));
+    if (r.hidden) list.appendChild(el('li', 'll-tiles__more', '…'));
+    r.tiles.forEach(function (t) {
+      const li = el('li', 'll-tile ll-tile--' + t.kind);
+      const label = etichettaTessera(t);
+      if (SEGNO[t.kind]) {
+        const b = el('button', 'll-tile__btn', SEGNO[t.kind]);
+        b.type = 'button';
+        b.setAttribute('aria-label', label);
+        b.addEventListener('click', () => { caption.textContent = label; });
+        li.appendChild(b);
+      } else {
+        li.appendChild(el('span', 'll-tile__txt', t.kind === 'corso' ? '▶' : ''));
+        li.setAttribute('aria-label', label);
+        if (t.kind === 'corso') li.setAttribute('aria-current', 'step');
+      }
+      const num = el('small', 'll-tile__n', String(t.n));
+      num.setAttribute('aria-hidden', 'true');
+      li.appendChild(num);
+      list.appendChild(li);
+    });
+    if (r.plus) {                       // la fila continua finché si vuole: due tessere vuote che sfumano
+      for (let k = 0; k < 2; k++) {
+        const li = el('li', 'll-tile ll-tile--piu');
+        li.appendChild(el('span', 'll-tile__txt', ''));
+        li.appendChild(el('small', 'll-tile__n', ' '));
+        if (k === 0) li.setAttribute('aria-label', 'La fila continua finché vuoi'); else li.setAttribute('aria-hidden', 'true');
+        list.appendChild(li);
+      }
+    }
+    const cur = list.querySelector('.ll-tile--corso');                 // fila lunga: scorre da sola fino alla prova in corso
+    if (cur && list.scrollHeight > list.clientHeight) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2);
   }
 
   /* ---------- Pannello nella fascia a sinistra ---------- */
   function mountPanel(root) {
     root.textContent = '';
     root.appendChild(el('h2', 'text-xs font-bold uppercase tracking-wider text-slate-500', 'La tua sessione'));
+    if (avviso) root.appendChild(avviso);                    // l'avviso (pausa, obiettivo raggiunto) sta in cima a questa scheda
 
     const noSes = el('div', 'space-y-2');
-    noSes.append(el('p', 'text-xs text-slate-600', 'Nessuna sessione in corso. Se vuoi, iniziane una: puoi scegliere un obiettivo oppure allenarti liberamente.'),
-      btn('Inizia una sessione', BTN_MAIN, () => startDialog()));
+    const vuota = el('div', 'rounded-xl bg-slate-50 px-3 py-2');
+    vuota.append(el('p', 'text-sm font-bold text-slate-800', 'Nessuna sessione in corso'),
+      el('p', 'text-xs text-slate-600', 'Puoi scegliere un obiettivo oppure allenarti liberamente.'));
+    noSes.append(vuota, btn('Inizia una sessione', BTN_MAIN, () => startDialog()));
 
     const ses = el('div', 'space-y-2.5');
     const title = el('p', 'text-sm font-bold text-slate-900');
     const meta = el('p', 'text-xs text-slate-600');
     const goal = el('p', 'text-xs text-slate-600');
+    const tessere = el('ol', 'll-tiles');
+    const didascalia = el('p', 'll-tiles__caption');
+    didascalia.setAttribute('aria-live', 'polite');
     const tragBox = el('div', 'flex flex-wrap gap-2');
     const actions = el('div', 'flex flex-wrap gap-2');
     actions.append(
@@ -271,7 +328,7 @@ LogicaLab.sessionUI = (function () {
     actions2.append(
       btn('Titolo e obiettivo', BTN_SOFT, () => { const s = S().summary(); if (s) startDialog({ edit: s.id }); }),
       btn('Nuova sessione', BTN_SOFT, () => startDialog()));
-    ses.append(title, meta, goal, tragBox, actions, actions2);
+    ses.append(title, meta, goal, tessere, didascalia, tragBox, actions, actions2);
 
     const othersBox = el('div', 'space-y-1.5 pt-2 border-t border-slate-200');
     othersBox.appendChild(el('h3', 'text-[11px] font-bold text-slate-500', 'Altre sessioni su questo dispositivo'));
@@ -309,6 +366,7 @@ LogicaLab.sessionUI = (function () {
         const g = S().goalStatus(s);
         goal.textContent = g.text ? 'Obiettivo: ' + g.text + (g.reached ? ', raggiunto!' : '.') : 'Allenamento libero.';
         goal.hidden = false;
+        disegnaTessere(s, tessere, didascalia);
         // Traguardi: si ricalcolano dagli schemi, quindi non si perdono
         const sig = S().traguardi().map(t => t.app + '|' + t.fascia).join(';');
         if (tragBox.dataset.sig !== sig) {
@@ -320,6 +378,7 @@ LogicaLab.sessionUI = (function () {
       renderOthers();
     }
     document.addEventListener('logicalab:session', update);
+    document.addEventListener('logicalab:schema', update);     // prova appena conclusa / prova nuova aperta: la tessera dopo cambia stato
     setInterval(update, 30000);
     update();
   }
