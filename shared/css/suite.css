@@ -83,3 +83,18 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .ll-tiles__caption { margin: 0; font-size: .75rem; color: #64748b; }
 .ll-tiles__caption:empty { display: none; }
 html.suite-high-contrast .ll-tile--fare .ll-tile__txt, html.suite-high-contrast .ll-tile--piu .ll-tile__txt { border-color: #475569; }
+
+/* Pulsanti non disponibili (suite-shell.js, segnaDisponibile): restano visibili ma tratteggiati e grigi; premuti, spiegano perché.
+   Come .btn--unavailable di Logica Lab. Il tratteggio, non solo il colore, li distingue (anche in bianco e nero). */
+button.ll-unavail { background: #f8fafc !important; color: #64748b !important; border: 2px dashed #94a3b8 !important; box-shadow: none !important; cursor: not-allowed; }
+button.ll-unavail:hover { background: #f1f5f9 !important; }
+button.ll-link-btn.ll-unavail { background: none !important; border: 0 !important; text-decoration: none; opacity: .6; }
+.ll-action-note { margin: 0; padding: .55rem .7rem; border-radius: .75rem; border: 1px solid #c7d2fe; background: #eef2ff; color: #1e1b4b; font-size: .78rem; line-height: 1.4; }
+.ll-action-note[hidden] { display: none; }
+
+/* Colonne ferme (come «colonne ferme» di Logica Lab 1.31.0): su schermi larghi le tre colonne restano sotto l'intestazione
+   mentre si scorre, con un'altezza massima; se il contenuto è più alto scorre dentro la colonna. Sotto 1024 px (una colonna sola) no. */
+@media (min-width: 1024px) {
+  .ll-col { position: sticky; top: 5rem; align-self: start; max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain;
+            padding: 2px 4px 6px 2px; margin: -2px -4px -6px -2px; scrollbar-width: thin; }
+}

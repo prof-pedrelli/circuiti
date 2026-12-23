@@ -98,6 +98,7 @@ const APP = {
   coordLabels: (q) => [HOLE_MAP[q.pointA].shortLabel, HOLE_MAP[q.pointB].shortLabel],
   pillText: (q) => (q.wires.length === 1 ? '1 ponticello presente' : `${q.wires.length} ponticelli presenti`),
   canVerify: () => getUW().length > 0 && getUW().every((w) => w.to),
+  verifyReason: () => (getUW().length ? 'Il filo non è ancora completo: clicca un secondo foro libero.' : 'Prima costruisci il collegamento: clicca due fori della breadboard.'),
   verify: verifyUserWire,
   renderBoard: renderBreadboard,
   generateLevelQuestions: (level) => generateLevelQuestions(level),
@@ -827,7 +828,7 @@ function renderBuilderPanel() {
     <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
       <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
         <span>${max > 1 ? 'I tuoi collegamenti (2 fili)' : 'Il tuo collegamento (1 filo)'}</span>
-        <button id="btn-clear-wire" type="button" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 underline disabled:opacity-40 disabled:no-underline" ${state.answered || !uw.length ? 'disabled' : ''}>Annulla</button>
+        <button id="btn-clear-wire" type="button" data-ll-name="Annulla" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 underline ll-link-btn${state.answered || !uw.length ? ' ll-unavail' : ''}" ${state.answered || !uw.length ? `aria-disabled="true" data-ll-reason="${state.answered ? 'La prova è già conclusa.' : 'Non c\'è ancora nessun filo da togliere.'}"` : ''}>Annulla</button>
       </div>
       ${rows}
       ${forbiddenLine}

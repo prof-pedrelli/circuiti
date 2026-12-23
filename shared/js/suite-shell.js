@@ -210,7 +210,7 @@ function buildPage() {
   <main class="flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 py-5">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-            <aside class="lg:col-span-3 space-y-4">
+            <aside class="ll-col lg:col-span-3 space-y-4">
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <span id="badge-level" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
@@ -250,7 +250,7 @@ function buildPage() {
       </aside>
 
       <!-- FASCIA CENTRALE: BREADBOARD -->
-      <section class="lg:col-span-6 space-y-3">
+      <section class="ll-col lg:col-span-6 space-y-3">
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2 text-xs text-slate-600">${APP.legendHTML}</div>
@@ -272,7 +272,7 @@ function buildPage() {
       </section>
 
       <!-- FASCIA DESTRA: PROVA E RISPOSTE -->
-      <aside class="lg:col-span-3 space-y-4">
+      <aside class="ll-col lg:col-span-3 space-y-4">
         <div class="suite-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
           <div>
             <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600">Obiettivo della prova</span>
@@ -294,16 +294,17 @@ function buildPage() {
           <div id="app-actions">${APP.actionsHTML}</div>
 
           <div class="space-y-2">
-            <button id="btn-verify" type="button" disabled class="w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
+            <button id="btn-verify" type="button" data-ll-name="Verifica" aria-disabled="true" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
               <span>${APP.verifyLabel || 'Verifica'}</span>
               <span class="kbd-hint text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-white/20">Invio</span>
             </button>
-            <button id="btn-defer" type="button" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5" title="Rimanda questa prova e falla per ultima in questo grado di difficoltà"></button>
-            <button id="btn-next" type="button" class="hidden w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2">
+            <button id="btn-defer" type="button" data-ll-name="Lascia in sospeso" class="w-full py-2 px-3 rounded-xl font-semibold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5" title="Rimanda questa prova e falla per ultima in questo grado di difficoltà"></button>
+            <button id="btn-next" type="button" data-ll-name="Prossima prova" class="hidden w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center justify-center gap-2">
               <span id="btn-next-label">Prossima prova</span>
               <span class="kbd-hint text-[11px] font-mono-code px-1.5 py-0.5 rounded bg-white/20">Invio</span>
             </button>
           </div>
+          <p id="action-note" class="ll-action-note" role="status" aria-live="polite" hidden></p>
 
           <div id="feedback-box" class="hidden rounded-2xl border p-3 text-xs space-y-2 transition-all">
             <div class="flex items-start gap-2.5">
@@ -536,6 +537,56 @@ function renderSidebar() {
     .join('');
 }
 
+/* -------------------------------------------------------------------------
+ * Pulsanti non disponibili (stesso schema di Logica Lab, shared/js/actions-zone.js)
+ * Un pulsante che adesso non serve non è «disabled» (muto): resta visibile, tratteggiato, con aria-disabled.
+ * Se lo si preme, una nota sotto i pulsanti dice perché e cosa si può usare al suo posto.
+ * Ogni pulsante porta data-ll-name (il nome nella nota); il motivo sta in data-ll-reason.
+ * ---------------------------------------------------------------------- */
+function segnaDisponibile(btn, ok, motivo) {
+  if (!btn) return;
+  btn.removeAttribute('disabled');
+  if (ok) { btn.removeAttribute('aria-disabled'); btn.removeAttribute('data-ll-reason'); btn.classList.remove('ll-unavail'); }
+  else { btn.setAttribute('aria-disabled', 'true'); btn.setAttribute('data-ll-reason', motivo || ''); btn.classList.add('ll-unavail'); }
+}
+function nascondiNota() {
+  const n = document.getElementById('action-note');
+  if (n) { n.hidden = true; n.textContent = ''; }
+}
+function elencoItaliano(v) {
+  if (v.length <= 1) return v.join('');
+  return v.slice(0, -1).join(', ') + ' e ' + v[v.length - 1];
+}
+/* Cosa si può fare adesso: i pulsanti visibili e non segnati come non disponibili, più le azioni dell'app (es. le risposte) */
+function azioniDisponibili(escludi) {
+  const nomi = [];
+  document.querySelectorAll('#suite-root [data-ll-name]').forEach((b) => {
+    if (b === escludi || b.classList.contains('hidden') || b.getAttribute('aria-disabled') === 'true') return;
+    const n = b.getAttribute('data-ll-name');
+    if (n && nomi.indexOf('«' + n + '»') === -1) nomi.push('«' + n + '»');
+  });
+  if (!state.answered && Array.isArray(APP.altActions)) APP.altActions.forEach((a) => nomi.unshift(a));
+  return nomi;
+}
+function mostraNotaNonDisponibile(btn) {
+  const nota = document.getElementById('action-note');
+  if (!nota) return;
+  const nome = btn.getAttribute('data-ll-name') || (btn.textContent || '').trim();
+  const motivo = btn.getAttribute('data-ll-reason');
+  const lista = azioniDisponibili(btn);
+  nota.textContent = '«' + nome + '» adesso non è disponibile.' + (motivo ? ' ' + motivo : '')
+    + (lista.length ? ' Puoi usare: ' + elencoItaliano(lista) + '.' : '');
+  nota.hidden = false;
+}
+/* Intercetta il clic (fase di cattura) sui pulsanti non disponibili: i gestori dei pulsanti non partono */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('#suite-root [aria-disabled="true"][data-ll-name]');
+  if (!b) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  mostraNotaNonDisponibile(b);
+}, true);
+
 function renderRightPanel() {
   const q = currentQuestion();
   if (!q) return;
@@ -563,10 +614,10 @@ function renderRightPanel() {
   } else {
     btnDefer.classList.remove('hidden');
     if (unresolved <= 1) {
-      btnDefer.disabled = true;
+      segnaDisponibile(btnDefer, false, 'È l\'ultima prova rimasta di questo grado: non ce n\'è un\'altra da fare prima.');
       btnDefer.innerHTML = '<span>⏳ Ultima prova rimasta di questo grado</span>';
     } else {
-      btnDefer.disabled = false;
+      segnaDisponibile(btnDefer, true);
       const extra = deferred > 0 ? ` · ${deferred} in coda` : '';
       btnDefer.innerHTML = `<span class="inline-flex items-center gap-1.5">${DEFER_ICON} Lascia in sospeso${extra}</span>`;
     }
@@ -580,9 +631,12 @@ function renderRightPanel() {
     else label.textContent = 'Prossima prova';
   } else {
     btnVerify.classList.toggle('hidden', Boolean(APP.noVerifyButton));
-    btnVerify.disabled = !APP.canVerify();
+    btnVerify.setAttribute('data-ll-name', APP.verifyLabel || 'Verifica');
+    segnaDisponibile(btnVerify, Boolean(APP.canVerify()),
+      typeof APP.verifyReason === 'function' ? APP.verifyReason(q) : 'Prima completa la prova.');
     btnNext.classList.add('hidden');
   }
+  nascondiNota();
 
   if (APP.renderActions) APP.renderActions(state, q);
 }
@@ -871,7 +925,10 @@ function bindSuiteEvents() {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (state.answered) nextStep();
-      else if (!APP.noVerifyButton) APP.verify();
+      else if (!APP.noVerifyButton) {
+        if (APP.canVerify()) APP.verify();
+        else { const bv = document.getElementById('btn-verify'); if (bv) mostraNotaNonDisponibile(bv); }
+      }
     }
   });
 }

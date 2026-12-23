@@ -1157,6 +1157,7 @@ const APP = {
   settingsKey: 'circuit_suite_app_breadboard_v1',
   appDefaults: {},
   noVerifyButton: true,
+  altActions: ['una delle risposte'],
 
   iconSVG: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="1"></circle><circle cx="12" cy="10" r="1"></circle><circle cx="16" cy="10" r="1"></circle><circle cx="8" cy="14" r="1"></circle><circle cx="12" cy="14" r="1"></circle><circle cx="16" cy="14" r="1"></circle></svg>`,
   subtitleHTML: 'Stesso nodo, tramite resistenza o <strong>isolati</strong>?',
@@ -1203,6 +1204,7 @@ const APP = {
     return `${w === 1 ? '1 filo blu' : w + ' fili blu'} · ${r === 1 ? '1 resistenza' : r + ' resistenze'}`;
   },
   canVerify: () => false,
+  verifyReason: () => 'Qui si risponde scegliendo una delle risposte.',
   verify: () => {},
   renderBoard: renderBoard,
   generateLevelQuestions: (level) => generateLevelQuestions(LEVELS[level - 1]),
