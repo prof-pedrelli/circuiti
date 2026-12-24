@@ -188,15 +188,15 @@ function buildPage() {
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">${APP.name}</h1>
+            <button id="btn-rules" type="button" aria-label="Come si usa" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition shrink-0">
+              <span aria-hidden="true">ⓘ</span><span class="hidden md:inline">Come si usa</span>
+            </button>
             <a href="../../index.html" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Suite Circuiti</a>
           </div>
           <p class="text-xs text-slate-500 truncate">${APP.subtitleHTML}</p>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-rules" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
-          <span>❓</span><span class="hidden md:inline">Regole</span>
-        </button>
         <button id="btn-audio" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Attiva o disattiva i suoni">
           <span id="audio-icon">🔊</span><span id="audio-label" class="hidden md:inline">Audio ON</span>
         </button>
@@ -351,7 +351,7 @@ function buildPage() {
   <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-extrabold text-base text-slate-900">Come funziona ${APP.name}</h3>
+        <h3 class="font-extrabold text-base text-slate-900">Come si usa ${APP.name}</h3>
         <button type="button" data-close-modal="modal-rules" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
       </div>
       <div class="p-5 space-y-3 text-sm text-slate-600 leading-relaxed">
