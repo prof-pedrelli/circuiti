@@ -84,3 +84,10 @@ Le app 01 e 02 usano lo stesso guscio:
 - `shared/css/suite.css` — stile comune; `tailwind.css` e `fonts.css` sono **generati**
 
 Se aggiungi classi Tailwind nuove, rigenera il CSS: `npm install` (una volta) e `npm run build`.
+
+## Carico ed esercizi
+
+I criteri comuni alle suite stanno in [`metaprogetto01/didattica/carico-ed-esercizi.md`](https://github.com/prof-pedrelli/metaprogetto01/blob/main/didattica/carico-ed-esercizi.md) (repo privato): leggerlo prima di progettare una prova, senza copiarlo qui.
+
+- **App:** dichiara che cos'è una mossa e quali sono i vincoli (o perché le misure non si applicano).
+- **Prova:** ha i propri valori di Volume, Coordinazione, Spunti e Catena.
